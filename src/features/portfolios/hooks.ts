@@ -1,0 +1,141 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { PagedRequest } from '@/types/api';
+import { portfoliosApi, type ImportPortfolioFormPayload } from '@/features/portfolios/api';
+import type {
+  AssignPortfolioRequestDto,
+  LogAccountActionRequestDto,
+} from '@/features/portfolios/types';
+import { userKeys } from '@/features/users/hooks';
+import { teamKeys } from '@/features/teams/hooks';
+
+export const portfolioKeys = {
+  all: ['portfolios'] as const,
+  batchesPaged: (params: PagedRequest) => [...portfolioKeys.all, 'batches', params] as const,
+  batchDetail: (id: number) => [...portfolioKeys.all, 'batch', id] as const,
+  batchAccounts: (batchId: number, params: PagedRequest) =>
+    [...portfolioKeys.all, 'batch', batchId, 'accounts', params] as const,
+  myAssignments: (params: PagedRequest) =>
+    [...portfolioKeys.all, 'my-assignments', params] as const,
+  mySummary: () => [...portfolioKeys.all, 'my-summary'] as const,
+  accountActions: (accountId: number) =>
+    [...portfolioKeys.all, 'account', accountId, 'actions'] as const,
+  mappingTemplates: () => [...portfolioKeys.all, 'mapping-templates'] as const,
+};
+
+export function usePortfolioMappingTemplates(enabled = true) {
+  return useQuery({
+    queryKey: portfolioKeys.mappingTemplates(),
+    queryFn: ({ signal }) => portfoliosApi.getMappingTemplates(signal),
+    enabled,
+  });
+}
+
+export function useDeleteMappingTemplate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => portfoliosApi.deleteMappingTemplate(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: portfolioKeys.mappingTemplates() });
+    },
+  });
+}
+
+export function usePortfolioBatchesPaged(params: PagedRequest) {
+  return useQuery({
+    queryKey: portfolioKeys.batchesPaged(params),
+    queryFn: ({ signal }) => portfoliosApi.getBatchesPaged(params, signal),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function usePortfolioBatchDetail(id: number) {
+  return useQuery({
+    queryKey: portfolioKeys.batchDetail(id),
+    queryFn: ({ signal }) => portfoliosApi.getBatchById(id, signal),
+    enabled: Number.isInteger(id) && id > 0,
+  });
+}
+
+export function usePortfolioBatchAccounts(batchId: number, params: PagedRequest) {
+  return useQuery({
+    queryKey: portfolioKeys.batchAccounts(batchId, params),
+    queryFn: ({ signal }) => portfoliosApi.getBatchAccountsPaged(batchId, params, signal),
+    enabled: Number.isInteger(batchId) && batchId > 0,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function usePreviewPortfolioFile() {
+  return useMutation({
+    mutationFn: (file: File) => portfoliosApi.previewFile(file),
+  });
+}
+
+export function useImportPortfolioBatch() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: ImportPortfolioFormPayload) => portfoliosApi.importBatch(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: portfolioKeys.all });
+      void queryClient.invalidateQueries({ queryKey: userKeys.all });
+    },
+  });
+}
+
+export function useAssignPortfolioBatch() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ batchId, payload }: { batchId: number; payload: AssignPortfolioRequestDto }) =>
+      portfoliosApi.assignBatch(batchId, payload),
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({ queryKey: portfolioKeys.all });
+      void queryClient.invalidateQueries({ queryKey: portfolioKeys.batchDetail(variables.batchId) });
+      void queryClient.invalidateQueries({ queryKey: userKeys.all });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.all });
+    },
+  });
+}
+
+export function useMyPortfolioAssignments(params: PagedRequest) {
+  return useQuery({
+    queryKey: portfolioKeys.myAssignments(params),
+    queryFn: ({ signal }) => portfoliosApi.getMyAssignments(params, signal),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useMyPortfolioSummary() {
+  return useQuery({
+    queryKey: portfolioKeys.mySummary(),
+    queryFn: ({ signal }) => portfoliosApi.getMySummary(signal),
+  });
+}
+
+export function usePortfolioAccountActions(accountId: number) {
+  return useQuery({
+    queryKey: portfolioKeys.accountActions(accountId),
+    queryFn: ({ signal }) => portfoliosApi.getAccountActions(accountId, signal),
+    enabled: Number.isInteger(accountId) && accountId > 0,
+  });
+}
+
+export function useLogPortfolioAccountAction() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      accountId,
+      payload,
+    }: {
+      accountId: number;
+      payload: LogAccountActionRequestDto;
+    }) => portfoliosApi.logAccountAction(accountId, payload),
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({
+        queryKey: portfolioKeys.accountActions(variables.accountId),
+      });
+      void queryClient.invalidateQueries({ queryKey: portfolioKeys.all });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ['reports'] });
+    },
+  });
+}

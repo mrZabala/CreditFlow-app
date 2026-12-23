@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* CreditFlow Fintech Enterprise Premium Palette */
+  --color-cf-navy: #092B59;
+  --color-cf-deep: #124A91;
+  --color-cf-action: #2583EB;
+  --color-cf-action-hover: #1B6FD1;
+  --color-cf-soft: #EAF3FC;
+  --color-cf-canvas: #F5F7FA;
+
+  /* Semantic accents */
+  --color-cf-crimson: #CE1126;
+  --color-cf-turquoise: #0098A6;
+  --color-cf-gold: #F2A900;
+}
+
+@layer base {
+  :root {
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: 'Manrope', 'Inter', system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: #F5F7FA;
+  }
+
+  .dark body {
+    background-color: #0B1120;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fintech soft enterprise elevation */
+.cf-card-shadow {
+  box-shadow:
+    0 1px 2px rgb(9 43 89 / 0.04),
+    0 6px 18px -6px rgb(9 43 89 / 0.05);
+}
+
+.dark .cf-card-shadow {
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.35),
+    0 8px 20px -6px rgb(0 0 0 / 0.35);
+}
+
+/* Minimal enterprise scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(9 43 89 / 0.2);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(9 43 89 / 0.38);
+}

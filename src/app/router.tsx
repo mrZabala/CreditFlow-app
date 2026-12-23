@@ -1,0 +1,198 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { SecurityPolicies } from '@/config/permissions';
+import { AppLayout } from '@/layouts/AppLayout';
+import { ProtectedRoute } from '@/features/auth/components/RequirePermission';
+import { LoginPage } from '@/features/auth/pages/LoginPage';
+import { ForbiddenPage } from '@/features/auth/pages/ForbiddenPage';
+import { ProfilePage } from '@/features/auth/pages/ProfilePage';
+import { DashboardPage } from '@/features/reports/pages/DashboardPage';
+import { ReportsPage } from '@/features/reports/pages/ReportsPage';
+import { ClientsListPage } from '@/features/clients/pages/ClientsListPage';
+import { ClientDetailPage } from '@/features/clients/pages/ClientDetailPage';
+import { LoanProductsPage } from '@/features/loan-products/pages/LoanProductsPage';
+import { LoansListPage } from '@/features/loans/pages/LoansListPage';
+import { CreateLoanPage } from '@/features/loans/pages/CreateLoanPage';
+import { LoanDetailPage } from '@/features/loans/pages/LoanDetailPage';
+import { InstallmentsPage } from '@/features/installments/pages/InstallmentsPage';
+import { PaymentsPage } from '@/features/payments/pages/PaymentsPage';
+import { CollectionsPage } from '@/features/collections/pages/CollectionsPage';
+import { NotificationsPage } from '@/features/notifications/pages/NotificationsPage';
+import { SettingsPage } from '@/features/settings/pages/SettingsPage';
+import { UsersManagementPage } from '@/features/users/pages/UsersManagementPage';
+import { PortfoliosListPage } from '@/features/portfolios/pages/PortfoliosListPage';
+import { PortfolioDetailPage } from '@/features/portfolios/pages/PortfolioDetailPage';
+import { MyPortfolioPage } from '@/features/portfolios/pages/MyPortfolioPage';
+import { TeamsManagementPage } from '@/features/teams/pages/TeamsManagementPage';
+import { TenantOnboardPage } from '@/features/tenants/pages/TenantOnboardPage';
+import { TenantsManagementPage } from '@/features/tenants/pages/TenantsManagementPage';
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      {/* Public Auth & Company Onboarding Routes */}
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/onboard" element={<TenantOnboardPage />} />
+      <Route path="/register" element={<Navigate to="/login" replace />} />
+
+      {/* Protected Enterprise Routes with Strict Role Boundaries */}
+      <Route
+        element={
+          <ProtectedRoute>
+            <AppLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<Navigate to="/dashboard" replace />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
+
+        {/* Collector (Gestor) & Admin Work Queue */}
+        <Route
+          path="/my-portfolio"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanWorkAssignedPortfolio}>
+              <MyPortfolioPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Portfolios Management (Admin full, Analyst read-only audit, Collector 403) */}
+        <Route
+          path="/portfolios"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanViewAllPortfolios}>
+              <PortfoliosListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/portfolios/:id"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanViewAllPortfolios}>
+              <PortfolioDetailPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Credit Origination & Global Client Directory — Admin & Analyst ONLY (Collector 403) */}
+        <Route
+          path="/clients"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanManageCredits}>
+              <ClientsListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/clients/:id"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanManageCredits}>
+              <ClientDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/loan-products"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanManageCredits}>
+              <LoanProductsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/loans"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanManageCredits}>
+              <LoansListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/loans/new"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanManageCredits}>
+              <CreateLoanPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/loans/:id"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanManageCredits}>
+              <LoanDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/installments"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanManageCredits}>
+              <InstallmentsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Payments & Collections */}
+        <Route
+          path="/payments"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanRegisterPayments}>
+              <PaymentsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/collections" element={<CollectionsPage />} />
+
+        {/* Reports (role-scoped content) */}
+        <Route
+          path="/reports"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanViewReports}>
+              <ReportsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route path="/notifications" element={<NotificationsPage />} />
+
+        {/* Exclusively AdminOnly */}
+        <Route
+          path="/users"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanManageUsers}>
+              <UsersManagementPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/teams"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanManageTeams}>
+              <TeamsManagementPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/tenants"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.SuperAdminOnly}>
+              <TenantsManagementPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.AdminOnly}>
+              <SettingsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/403" element={<ForbiddenPage />} />
+      </Route>
+
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+    </Routes>
+  );
+}

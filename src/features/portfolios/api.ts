@@ -1,0 +1,191 @@
+import { apiClient } from '@/lib/axios';
+import type { PagedRequest, PagedResponse } from '@/types/api';
+import type {
+  AssignPortfolioRequestDto,
+  AssignPortfolioResponseDto,
+  LogAccountActionRequestDto,
+  MyPortfolioSummaryDto,
+  PortfolioAccountActionDto,
+  PortfolioAccountDto,
+  PortfolioBatchDto,
+  PortfolioColumnMapping,
+  PortfolioCurrency,
+  PortfolioMappingTemplateDto,
+  PortfolioPreviewResponseDto,
+} from '@/features/portfolios/types';
+import type { PortfolioCollectionType } from '@/types/enums';
+
+export interface ImportPortfolioFormPayload {
+  file: File;
+  name: string;
+  sourceEntity: string;
+  currency: PortfolioCurrency;
+  collectionType: PortfolioCollectionType;
+  columnMapping?: PortfolioColumnMapping;
+}
+
+const LOCAL_TEMPLATES_KEY = 'creditflow.localMappingTemplates.v1';
+
+export function getLocalMappingTemplates(): PortfolioMappingTemplateDto[] {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_TEMPLATES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as PortfolioMappingTemplateDto[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveLocalMappingTemplate(
+  template: Omit<PortfolioMappingTemplateDto, 'id'>,
+): PortfolioMappingTemplateDto {
+  const existing = getLocalMappingTemplates();
+  const next: PortfolioMappingTemplateDto = {
+    ...template,
+    id: -Date.now(), // Negative ID distinguishes local presets from server templates
+  };
+  try {
+    window.localStorage.setItem(LOCAL_TEMPLATES_KEY, JSON.stringify([next, ...existing]));
+  } catch {
+    // Ignore quota errors
+  }
+  return next;
+}
+
+function cleanPagedParams(params: PagedRequest) {
+  return {
+    pageNumber: params.pageNumber ?? 1,
+    pageSize: params.pageSize ?? 20,
+    ...(params.search?.trim() ? { search: params.search.trim() } : {}),
+  };
+}
+
+export const portfoliosApi = {
+  previewFile: async (file: File): Promise<PortfolioPreviewResponseDto> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    // Content-Type is removed automatically by Axios interceptor so browser attaches boundary
+    const { data } = await apiClient.post<PortfolioPreviewResponseDto>(
+      '/portfolios/preview',
+      formData,
+    );
+    return data;
+  },
+
+  importBatch: async (payload: ImportPortfolioFormPayload): Promise<PortfolioBatchDto> => {
+    const formData = new FormData();
+    formData.append('file', payload.file);
+    formData.append('name', payload.name);
+    formData.append('sourceEntity', payload.sourceEntity);
+    formData.append('currency', payload.currency);
+    formData.append('collectionType', String(payload.collectionType));
+    if (payload.columnMapping && Object.keys(payload.columnMapping).length > 0) {
+      formData.append('columnMappingJson', JSON.stringify(payload.columnMapping));
+    }
+
+    const { data } = await apiClient.post<PortfolioBatchDto>('/portfolios/import', formData);
+    return data;
+  },
+
+  getMappingTemplates: async (signal?: AbortSignal): Promise<PortfolioMappingTemplateDto[]> => {
+    const local = getLocalMappingTemplates();
+    try {
+      const { data } = await apiClient.get<PortfolioMappingTemplateDto[]>(
+        '/portfolios/mapping-templates',
+        { signal },
+      );
+      return [...data, ...local];
+    } catch {
+      return local;
+    }
+  },
+
+  deleteMappingTemplate: async (id: number): Promise<void> => {
+    if (id < 0) {
+      const remaining = getLocalMappingTemplates().filter((t) => t.id !== id);
+      window.localStorage.setItem(LOCAL_TEMPLATES_KEY, JSON.stringify(remaining));
+      return;
+    }
+    await apiClient.delete(`/portfolios/mapping-templates/${id}`);
+  },
+
+  getBatchesPaged: async (
+    params: PagedRequest,
+    signal?: AbortSignal,
+  ): Promise<PagedResponse<PortfolioBatchDto>> => {
+    const { data } = await apiClient.get<PagedResponse<PortfolioBatchDto>>('/portfolios/paged', {
+      params: cleanPagedParams(params),
+      signal,
+    });
+    return data;
+  },
+
+  getBatchById: async (id: number, signal?: AbortSignal): Promise<PortfolioBatchDto> => {
+    const { data } = await apiClient.get<PortfolioBatchDto>(`/portfolios/${id}`, { signal });
+    return data;
+  },
+
+  getBatchAccountsPaged: async (
+    batchId: number,
+    params: PagedRequest,
+    signal?: AbortSignal,
+  ): Promise<PagedResponse<PortfolioAccountDto>> => {
+    const { data } = await apiClient.get<PagedResponse<PortfolioAccountDto>>(
+      `/portfolios/${batchId}/accounts`,
+      { params: cleanPagedParams(params), signal },
+    );
+    return data;
+  },
+
+  assignBatch: async (
+    batchId: number,
+    payload: AssignPortfolioRequestDto,
+  ): Promise<AssignPortfolioResponseDto> => {
+    const { data } = await apiClient.post<AssignPortfolioResponseDto>(
+      `/portfolios/${batchId}/assign`,
+      payload,
+    );
+    return data;
+  },
+
+  getMyAssignments: async (
+    params: PagedRequest,
+    signal?: AbortSignal,
+  ): Promise<PagedResponse<PortfolioAccountDto>> => {
+    const { data } = await apiClient.get<PagedResponse<PortfolioAccountDto>>(
+      '/portfolios/my-assignments',
+      { params: cleanPagedParams(params), signal },
+    );
+    return data;
+  },
+
+  getMySummary: async (signal?: AbortSignal): Promise<MyPortfolioSummaryDto> => {
+    const { data } = await apiClient.get<MyPortfolioSummaryDto>('/portfolios/my-summary', {
+      signal,
+    });
+    return data;
+  },
+
+  getAccountActions: async (
+    accountId: number,
+    signal?: AbortSignal,
+  ): Promise<PortfolioAccountActionDto[]> => {
+    const { data } = await apiClient.get<PortfolioAccountActionDto[]>(
+      `/portfolios/accounts/${accountId}/actions`,
+      { signal },
+    );
+    return data;
+  },
+
+  logAccountAction: async (
+    accountId: number,
+    payload: LogAccountActionRequestDto,
+  ): Promise<PortfolioAccountActionDto> => {
+    const { data } = await apiClient.post<PortfolioAccountActionDto>(
+      `/portfolios/accounts/${accountId}/actions`,
+      payload,
+    );
+    return data;
+  },
+};
