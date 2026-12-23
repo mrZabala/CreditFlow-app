@@ -37,20 +37,25 @@ import { Input, Select } from '@/components/forms/FormFields';
 import { Pagination } from '@/components/tables/Pagination';
 import { useOverduePromises } from '@/features/collections/hooks';
 import { CreatePaymentModal } from '@/features/payments/components/CreatePaymentModal';
+import { getLifecycleBadgeTone } from '@/features/portfolios/components/AccountCaseBillingTabs';
 import { LogAccountActionModal } from '@/features/portfolios/components/LogAccountActionModal';
 import { useMyPortfolioQueue } from '@/features/portfolios/hooks';
-import type {
-  MyPortfolioQuickFilter,
-  PortfolioAccountDto,
+import {
+  CASE_LIFECYCLE_LABELS,
+  CaseLifecycleStatus,
+  type MyPortfolioQuickFilter,
+  type PortfolioAccountDto,
 } from '@/features/portfolios/types';
 
 const QUICK_FILTERS: { id: MyPortfolioQuickFilter; label: string }[] = [
   { id: '', label: 'Todos los casos' },
+  { id: 'new', label: 'Nuevos' },
+  { id: 'in_progress', label: 'Trabajando' },
   { id: 'managed', label: 'Gestionados' },
-  { id: 'in_payment', label: 'En proceso de pago / Acuerdo' },
-  { id: 'paid', label: 'Pagados / Recuperados' },
-  { id: 'overdue_promises', label: 'Promesas vencidas / hoy' },
-  { id: 'uncontacted', label: 'Sin contactar' },
+  { id: 'in_payment', label: 'Con acuerdo / En pago' },
+  { id: 'completed', label: 'Completados' },
+  { id: 'written_off', label: 'Castigados' },
+  { id: 'returned', label: 'Devueltos (Solo lectura)' },
 ];
 
 export function MyPortfolioPage() {
@@ -405,6 +410,9 @@ export function MyPortfolioPage() {
                         </td>
                         <td className="px-4 py-3.5">
                           <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge tone={getLifecycleBadgeTone(account.lifecycleStatus)}>
+                              {CASE_LIFECYCLE_LABELS[account.lifecycleStatus ?? CaseLifecycleStatus.New]}
+                            </Badge>
                             <PortfolioAccountStatusBadge status={account.status} />
                             {account.hasActivePaymentPlan && (
                               <Badge tone="info">Plan activo</Badge>
@@ -527,6 +535,7 @@ export function MyPortfolioPage() {
         account={activeAccount}
         hasNext={hasNextAccount}
         onSaveAndNext={handleSaveAndNext}
+        maxCollectorDiscountPct={summary?.collectorMaxDiscountPercentage ?? 15}
       />
 
       <CreatePaymentModal open={paymentModalOpen} onClose={() => setPaymentModalOpen(false)} />

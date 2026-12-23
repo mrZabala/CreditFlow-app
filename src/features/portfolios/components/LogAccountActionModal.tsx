@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowRight, Copy, MessageCircle, PhoneCall } from 'lucide-react';
 import { toast } from 'sonner';
+import { AppRoles } from '@/config/permissions';
 import { isApiError } from '@/lib/errorNormalizer';
 import {
   COLLECTION_CHANNEL_LABELS,
@@ -18,9 +19,11 @@ import { Badge, CollectionOutcomeBadge, PortfolioAccountStatusBadge } from '@/co
 import { Button } from '@/components/common/Button';
 import { FormField, Input, Select, Textarea } from '@/components/forms/FormFields';
 import { Modal } from '@/components/modals/Modal';
+import { useAuth } from '@/features/auth/AuthContext';
 import {
   AccountPaymentPlanTab,
   AccountPaymentsTab,
+  CaseLifecycleControls,
 } from '@/features/portfolios/components/AccountCaseBillingTabs';
 import {
   useLogPortfolioAccountAction,
@@ -30,7 +33,7 @@ import {
   logAccountActionSchema,
   type LogAccountActionFormValues,
 } from '@/features/portfolios/schemas';
-import type { PortfolioAccountDto } from '@/features/portfolios/types';
+import { CaseLifecycleStatus, type PortfolioAccountDto } from '@/features/portfolios/types';
 
 export function LogAccountActionModal({
   open,
@@ -38,18 +41,25 @@ export function LogAccountActionModal({
   account,
   onSaveAndNext,
   hasNext = false,
+  maxCollectorDiscountPct = 15,
 }: {
   open: boolean;
   onClose: () => void;
   account: PortfolioAccountDto | null;
   onSaveAndNext?: () => void;
   hasNext?: boolean;
+  maxCollectorDiscountPct?: number;
 }) {
+  const { user } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
   const [modalTab, setModalTab] = useState<'action' | 'payments' | 'plan'>('action');
   const advanceAfterSaveRef = useRef(false);
   const actionsQuery = usePortfolioAccountActions(open && account ? account.id : 0);
   const logMutation = useLogPortfolioAccountAction();
+
+  const isReturnedLocked =
+    account?.lifecycleStatus === CaseLifecycleStatus.Returned &&
+    user?.role === AppRoles.Collector;
 
   const tomorrow = toDateInputValue(new Date(Date.now() + 86_400_000));
 
@@ -159,7 +169,7 @@ export function LogAccountActionModal({
       }
       size="lg"
       footer={
-        modalTab === 'action' ? (
+        modalTab === 'action' && !isReturnedLocked ? (
           <>
             <Button variant="outline" onClick={onClose} disabled={logMutation.isPending}>
               Cerrar
@@ -198,6 +208,9 @@ export function LogAccountActionModal({
     >
       {account && (
         <div className="space-y-5">
+          {/* Strict 6-State Lifecycle Controls + Returned Lock / Supervisor Reopen */}
+          <CaseLifecycleControls account={account} />
+
           {/* Case Workspace Tabs: Action / Payments / Payment Plan */}
           <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2.5 dark:border-slate-800">
             <button
@@ -236,9 +249,13 @@ export function LogAccountActionModal({
           </div>
 
           {modalTab === 'payments' ? (
-            <AccountPaymentsTab account={account} />
+            <AccountPaymentsTab account={account} isLocked={isReturnedLocked} />
           ) : modalTab === 'plan' ? (
-            <AccountPaymentPlanTab account={account} />
+            <AccountPaymentPlanTab
+              account={account}
+              isLocked={isReturnedLocked}
+              maxCollectorDiscountPct={maxCollectorDiscountPct}
+            />
           ) : (
             <>
           {/* Debtor contact quick card + 1-click Call / WhatsApp / Copy */}
@@ -309,6 +326,37 @@ export function LogAccountActionModal({
                 </button>
               )}
             </div>
+
+            {/* Quick WhatsApp / SMS Templates with dynamic variables */}
+            {whatsappPhone && (
+              <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-200/80 pt-2 dark:border-slate-800">
+                <span className="text-[11px] font-semibold text-slate-500">Plantillas WA:</span>
+                {[
+                  {
+                    label: 'Recordatorio cuota',
+                    text: `Hola ${account.debtorName}, le recordamos su compromiso pendiente por ${formatCurrency(account.nextPlanInstallmentAmount ?? account.remainingBalance ?? account.totalDebt, account.currency)} con vencimiento ${account.nextPlanDueDate ? formatDate(account.nextPlanDueDate) : 'próximo'}. Por favor confírmenos su pago.`,
+                  },
+                  {
+                    label: 'Confirmación acuerdo',
+                    text: `Hola ${account.debtorName}, confirmamos su acuerdo de pago para la cuenta ${account.externalAccountNumber} (${account.sourceEntity}). Saldo pendiente: ${formatCurrency(account.remainingBalance ?? account.totalDebt, account.currency)}.`,
+                  },
+                  {
+                    label: 'Recibo de pago',
+                    text: `Hola ${account.debtorName}, confirmamos la recepción de su abono en la cuenta ${account.externalAccountNumber}. Gracias por su pago.`,
+                  },
+                ].map((tpl) => (
+                  <a
+                    key={tpl.label}
+                    href={`https://wa.me/${whatsappPhone}?text=${encodeURIComponent(tpl.text)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-md bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300"
+                  >
+                    {tpl.label}
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* 1-click Quick Outcome Presets */}

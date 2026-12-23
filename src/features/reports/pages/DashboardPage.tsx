@@ -61,6 +61,7 @@ import {
   useCollectorPerformance,
   usePortfolioSummary,
 } from '@/features/reports/hooks';
+import { AdminGovernanceWidgets } from '@/features/portfolios/components/AdminGovernanceWidgets';
 import { useMyPortfolioSummary } from '@/features/portfolios/hooks';
 import { useTeamPerformanceDashboard } from '@/features/teams/hooks';
 import {
@@ -263,6 +264,34 @@ function CollectorGoalDashboard() {
               </p>
             </Card>
           </div>
+
+          {/* 6-State Case Lifecycle Breakdown */}
+          <Card>
+            <CardHeader
+              title="Distribución de Mis Casos por Estado"
+              description="Conteo en vivo de los 6 estados oficiales del ciclo de vida"
+            />
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6 text-center">
+              {[
+                { label: 'Nuevos', value: summary?.newCount ?? 0, color: 'text-slate-700 dark:text-slate-200' },
+                { label: 'Trabajando', value: summary?.inProgressCount ?? 0, color: 'text-amber-600' },
+                { label: 'Gestionados', value: summary?.managedCount ?? 0, color: 'text-[#2583EB]' },
+                { label: 'Completados', value: summary?.completedCount ?? summary?.paidCount ?? 0, color: 'text-emerald-600' },
+                { label: 'Castigados', value: summary?.writtenOffCount ?? 0, color: 'text-rose-600' },
+                { label: 'Devueltos', value: summary?.returnedCount ?? 0, color: 'text-rose-700' },
+              ].map((s) => (
+                <div
+                  key={s.label}
+                  className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-950/50"
+                >
+                  <p className="text-[11px] font-medium text-slate-500">{s.label}</p>
+                  <p className={`mt-1 text-xl font-extrabold tabular-nums ${s.color}`}>
+                    {formatNumber(s.value)}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </Card>
 
           {/* Upcoming / Overdue Payment Plan Installment Alerts */}
           {(summary?.upcomingPlanInstallments?.length ?? 0) > 0 && (
@@ -726,6 +755,8 @@ function AdminTeamPerformanceDashboard() {
                 </div>
               )}
             </Card>
+
+            <AdminGovernanceWidgets />
           </>
         )
       ) : (

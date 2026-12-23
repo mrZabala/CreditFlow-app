@@ -8,6 +8,8 @@ import type {
   LogAccountActionRequestDto,
   MyPortfolioQueueParams,
   RegisterAccountPaymentRequestDto,
+  ReopenCaseRequestDto,
+  TransitionCaseStatusRequestDto,
 } from '@/features/portfolios/types';
 import { userKeys } from '@/features/users/hooks';
 import { teamKeys } from '@/features/teams/hooks';
@@ -29,6 +31,9 @@ export const portfolioKeys = {
     [...portfolioKeys.all, 'account', accountId, 'payment-plan'] as const,
   accountPayments: (accountId: number) =>
     [...portfolioKeys.all, 'account', accountId, 'payments'] as const,
+  pendingApprovals: () => [...portfolioKeys.all, 'pending-approvals'] as const,
+  auditLogs: (take: number) => [...portfolioKeys.all, 'audit-logs', take] as const,
+  staleCases: () => [...portfolioKeys.all, 'stale-cases'] as const,
   mappingTemplates: () => [...portfolioKeys.all, 'mapping-templates'] as const,
 };
 
@@ -247,5 +252,81 @@ export function useReverseAccountPayment() {
       void queryClient.invalidateQueries({ queryKey: teamKeys.all });
       void queryClient.invalidateQueries({ queryKey: ['reports'] });
     },
+  });
+}
+
+export function useTransitionCaseStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      accountId,
+      payload,
+    }: {
+      accountId: number;
+      payload: TransitionCaseStatusRequestDto;
+    }) => portfoliosApi.transitionCaseStatus(accountId, payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: portfolioKeys.all });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.all });
+    },
+  });
+}
+
+export function useReopenCase() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ accountId, payload }: { accountId: number; payload: ReopenCaseRequestDto }) =>
+      portfoliosApi.reopenCase(accountId, payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: portfolioKeys.all });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.all });
+    },
+  });
+}
+
+export function usePendingApprovals(enabled = true) {
+  return useQuery({
+    queryKey: portfolioKeys.pendingApprovals(),
+    queryFn: ({ signal }) => portfoliosApi.getPendingApprovals(signal),
+    enabled,
+  });
+}
+
+export function useApprovePaymentPlan() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (planId: number) => portfoliosApi.approvePaymentPlan(planId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: portfolioKeys.all });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.all });
+    },
+  });
+}
+
+export function useRejectPaymentPlan() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ planId, reason }: { planId: number; reason: string }) =>
+      portfoliosApi.rejectPaymentPlan(planId, reason),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: portfolioKeys.all });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.all });
+    },
+  });
+}
+
+export function usePortfolioAuditLogs(take = 30, enabled = true) {
+  return useQuery({
+    queryKey: portfolioKeys.auditLogs(take),
+    queryFn: ({ signal }) => portfoliosApi.getAuditLogs(take, signal),
+    enabled,
+  });
+}
+
+export function useStaleCases(enabled = true) {
+  return useQuery({
+    queryKey: portfolioKeys.staleCases(),
+    queryFn: ({ signal }) => portfoliosApi.getStaleCases(signal),
+    enabled,
   });
 }

@@ -8,6 +8,7 @@ import {
   Building2,
   CalendarClock,
   ChevronDown,
+  Clock,
   CreditCard,
   FileSpreadsheet,
   FolderKanban,
@@ -41,6 +42,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useOverduePromises } from '@/features/collections/hooks';
 import { useMyPortfolioSummary } from '@/features/portfolios/hooks';
+import { CollectorAttendanceBar } from '@/features/attendance/components/CollectorAttendanceBar';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { Badge } from '@/components/common/Badge';
 import { CreditFlowLogo } from '@/components/common/CreditFlowLogo';
@@ -61,6 +63,7 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Mi Cartera',
     icon: Briefcase,
     permission: SecurityPolicies.CanWorkAssignedPortfolio,
+    hideForRoles: [AppRoles.TenantAdmin, AppRoles.Admin, AppRoles.SuperAdmin],
     section: 'core',
   },
   {
@@ -125,6 +128,13 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Equipos y Metas',
     icon: UsersRound,
     permission: SecurityPolicies.CanViewTeamPerformance,
+    section: 'admin',
+  },
+  {
+    to: '/attendance',
+    label: 'Asistencia (WFM)',
+    icon: Clock,
+    permission: SecurityPolicies.AdminOnly,
     section: 'admin',
   },
   {
@@ -470,6 +480,8 @@ export function AppLayout() {
             </div>
           </div>
         </header>
+
+        <CollectorAttendanceBar />
 
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <div className="mb-4 sm:hidden">

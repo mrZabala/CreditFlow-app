@@ -12,6 +12,7 @@ import type {
   PortfolioAccountActionDto,
   PortfolioAccountDto,
   PortfolioAccountPaymentDto,
+  PortfolioAuditLogDto,
   PortfolioBatchDto,
   PortfolioColumnMapping,
   PortfolioCurrency,
@@ -19,6 +20,9 @@ import type {
   PortfolioPaymentPlanDto,
   PortfolioPreviewResponseDto,
   RegisterAccountPaymentRequestDto,
+  ReopenCaseRequestDto,
+  StaleCaseAlertDto,
+  TransitionCaseStatusRequestDto,
 } from '@/features/portfolios/types';
 import type { PortfolioCollectionType } from '@/types/enums';
 
@@ -289,6 +293,65 @@ export const portfoliosApi = {
       null,
       { params: { reason } },
     );
+    return data;
+  },
+
+  transitionCaseStatus: async (
+    accountId: number,
+    payload: TransitionCaseStatusRequestDto,
+  ): Promise<PortfolioAccountDto> => {
+    const { data } = await apiClient.post<PortfolioAccountDto>(
+      `/portfolios/accounts/${accountId}/status`,
+      payload,
+    );
+    return data;
+  },
+
+  reopenCase: async (
+    accountId: number,
+    payload: ReopenCaseRequestDto,
+  ): Promise<PortfolioAccountDto> => {
+    const { data } = await apiClient.post<PortfolioAccountDto>(
+      `/portfolios/accounts/${accountId}/reopen`,
+      payload,
+    );
+    return data;
+  },
+
+  getPendingApprovals: async (signal?: AbortSignal): Promise<PortfolioPaymentPlanDto[]> => {
+    const { data } = await apiClient.get<PortfolioPaymentPlanDto[]>('/portfolios/pending-approvals', {
+      signal,
+    });
+    return data;
+  },
+
+  approvePaymentPlan: async (planId: number): Promise<PortfolioPaymentPlanDto> => {
+    const { data } = await apiClient.post<PortfolioPaymentPlanDto>(
+      `/portfolios/payment-plans/${planId}/approve`,
+    );
+    return data;
+  },
+
+  rejectPaymentPlan: async (planId: number, reason: string): Promise<PortfolioPaymentPlanDto> => {
+    const { data } = await apiClient.post<PortfolioPaymentPlanDto>(
+      `/portfolios/payment-plans/${planId}/reject`,
+      { reason },
+    );
+    return data;
+  },
+
+  getAuditLogs: async (take = 50, signal?: AbortSignal): Promise<PortfolioAuditLogDto[]> => {
+    const { data } = await apiClient.get<PortfolioAuditLogDto[]>('/portfolios/audit-logs', {
+      params: { take },
+      signal,
+    });
+    return data;
+  },
+
+  getStaleCases: async (signal?: AbortSignal): Promise<StaleCaseAlertDto[]> => {
+    const { data } = await apiClient.get<StaleCaseAlertDto[]>('/portfolios/stale-cases', {
+      signal,
+    });
     return data;
   },
 };

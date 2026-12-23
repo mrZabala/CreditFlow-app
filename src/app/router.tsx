@@ -24,6 +24,7 @@ import { PortfoliosListPage } from '@/features/portfolios/pages/PortfoliosListPa
 import { PortfolioDetailPage } from '@/features/portfolios/pages/PortfolioDetailPage';
 import { MyPortfolioPage } from '@/features/portfolios/pages/MyPortfolioPage';
 import { TeamsManagementPage } from '@/features/teams/pages/TeamsManagementPage';
+import { AttendanceManagementPage } from '@/features/attendance/pages/AttendanceManagementPage';
 import { TenantOnboardPage } from '@/features/tenants/pages/TenantOnboardPage';
 import { TenantsManagementPage } from '@/features/tenants/pages/TenantsManagementPage';
 
@@ -181,6 +182,14 @@ export function AppRoutes() {
           element={
             <ProtectedRoute requiredPermission={SecurityPolicies.CanViewTeamPerformance}>
               <TeamsManagementPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/attendance"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.AdminOnly}>
+              <AttendanceManagementPage />
             </ProtectedRoute>
           }
         />

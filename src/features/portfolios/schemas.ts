@@ -6,7 +6,7 @@ import {
   PortfolioAccountStatus,
   PortfolioCollectionType,
 } from '@/types/enums';
-import { PaymentPlanFrequency } from '@/features/portfolios/types';
+import { CaseLifecycleStatus, PaymentPlanFrequency } from '@/features/portfolios/types';
 
 export const importPortfolioMetaSchema = z.object({
   name: z
@@ -118,3 +118,17 @@ export const createPaymentPlanSchema = z
   });
 
 export type CreatePaymentPlanFormValues = z.infer<typeof createPaymentPlanSchema>;
+
+export const reopenCaseSchema = z.object({
+  targetStatus: z.union([
+    z.literal(CaseLifecycleStatus.New),
+    z.literal(CaseLifecycleStatus.InProgress),
+  ]),
+  reason: z
+    .string()
+    .trim()
+    .min(5, 'El motivo de reapertura es obligatorio (mínimo 5 caracteres).')
+    .max(500, 'Máximo 500 caracteres.'),
+});
+
+export type ReopenCaseFormValues = z.infer<typeof reopenCaseSchema>;
