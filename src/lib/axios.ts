@@ -17,6 +17,7 @@ interface RetryableRequestConfig extends InternalAxiosRequestConfig {
 type SessionExpiredListener = () => void;
 
 const sessionExpiredListeners = new Set<SessionExpiredListener>();
+const serviceUnavailableListeners = new Set<SessionExpiredListener>();
 
 export function onSessionExpired(listener: SessionExpiredListener): () => void {
   sessionExpiredListeners.add(listener);
@@ -25,8 +26,19 @@ export function onSessionExpired(listener: SessionExpiredListener): () => void {
   };
 }
 
+export function onServiceUnavailable(listener: SessionExpiredListener): () => void {
+  serviceUnavailableListeners.add(listener);
+  return () => {
+    serviceUnavailableListeners.delete(listener);
+  };
+}
+
 function notifySessionExpired(): void {
   sessionExpiredListeners.forEach((listener) => listener());
+}
+
+function notifyServiceUnavailable(): void {
+  serviceUnavailableListeners.forEach((listener) => listener());
 }
 
 /**
@@ -102,6 +114,16 @@ apiClient.interceptors.response.use(
     const originalRequest = error.config as RetryableRequestConfig | undefined;
     const status = error.response?.status;
     const requestUrl = originalRequest?.url ?? '';
+
+    if (
+      status === 502 ||
+      status === 503 ||
+      status === 504 ||
+      status === 530 ||
+      (!error.response && error.code === 'ERR_NETWORK')
+    ) {
+      notifyServiceUnavailable();
+    }
 
     const shouldSkipRefresh =
       !originalRequest ||

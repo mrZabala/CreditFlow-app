@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { AppRoles, formatRoleLabel } from '@/config/permissions';
 import { isApiError } from '@/lib/errorNormalizer';
 import { Button } from '@/components/common/Button';
 import { FormField, Input, Select } from '@/components/forms/FormFields';
 import { Modal } from '@/components/modals/Modal';
 import { authApi } from '@/features/auth/api';
+import { useAuth } from '@/features/auth/AuthContext';
 import { useCreateUser, useUpdateUser } from '@/features/users/hooks';
 import {
   createUserSchema,
@@ -26,6 +28,7 @@ export function UserFormModal({
   onClose: () => void;
   user?: ManagedUserDto | null;
 }) {
+  const { user: currentUser } = useAuth();
   const isEditing = Boolean(user);
   const createMutation = useCreateUser();
   const updateMutation = useUpdateUser();
@@ -36,6 +39,13 @@ export function UserFormModal({
     queryFn: ({ signal }) => authApi.getRoles(signal),
     enabled: open,
   });
+
+  // Strict role hierarchy: TenantAdmin can NEVER create or assign SuperAdmin
+  const allowedRoles = useMemo(() => {
+    const roles = rolesQuery.data ?? [];
+    if (currentUser?.role === AppRoles.SuperAdmin) return roles;
+    return roles.filter((r) => r.name.toLowerCase() !== AppRoles.SuperAdmin.toLowerCase());
+  }, [rolesQuery.data, currentUser?.role]);
 
   const createForm = useForm<CreateUserFormValues>({
     resolver: zodResolver(createUserSchema),
@@ -224,9 +234,9 @@ export function UserFormModal({
               {...createForm.register('roleId', { valueAsNumber: true })}
             >
               <option value={0}>Selecciona un rol...</option>
-              {(rolesQuery.data ?? []).map((role) => (
+              {allowedRoles.map((role) => (
                 <option key={role.id} value={role.id}>
-                  {role.name}
+                  {formatRoleLabel(role.name)} ({role.name})
                 </option>
               ))}
             </Select>
@@ -280,9 +290,9 @@ export function UserFormModal({
               {...editForm.register('roleId', { valueAsNumber: true })}
             >
               <option value={0}>Selecciona un rol...</option>
-              {(rolesQuery.data ?? []).map((role) => (
+              {allowedRoles.map((role) => (
                 <option key={role.id} value={role.id}>
-                  {role.name}
+                  {formatRoleLabel(role.name)} ({role.name})
                 </option>
               ))}
             </Select>
