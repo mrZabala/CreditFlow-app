@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom';
 import { ShieldAlert, ArrowLeft } from 'lucide-react';
+import { getDefaultRouteForRole } from '@/config/permissions';
 import { Button } from '@/components/common/Button';
 import { useAuth } from '@/features/auth/AuthContext';
 
 export function ForbiddenPage() {
   const { user } = useAuth();
+  const homeRoute = getDefaultRouteForRole(user);
 
   return (
     <div className="flex min-h-[70vh] flex-col items-center justify-center px-6 py-12 text-center">
@@ -22,8 +24,8 @@ export function ForbiddenPage() {
         necesitas acceso, solicita un cambio de rol a un administrador.
       </p>
       <div className="mt-6">
-        <Link to="/dashboard">
-          <Button leftIcon={<ArrowLeft className="h-4 w-4" />}>Volver al Dashboard</Button>
+        <Link to={homeRoute}>
+          <Button leftIcon={<ArrowLeft className="h-4 w-4" />}>Volver a mi pantalla principal</Button>
         </Link>
       </div>
     </div>

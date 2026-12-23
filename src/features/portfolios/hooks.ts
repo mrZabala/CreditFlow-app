@@ -4,6 +4,7 @@ import { portfoliosApi, type ImportPortfolioFormPayload } from '@/features/portf
 import type {
   AssignPortfolioRequestDto,
   LogAccountActionRequestDto,
+  MyPortfolioQueueParams,
 } from '@/features/portfolios/types';
 import { userKeys } from '@/features/users/hooks';
 import { teamKeys } from '@/features/teams/hooks';
@@ -14,8 +15,10 @@ export const portfolioKeys = {
   batchDetail: (id: number) => [...portfolioKeys.all, 'batch', id] as const,
   batchAccounts: (batchId: number, params: PagedRequest) =>
     [...portfolioKeys.all, 'batch', batchId, 'accounts', params] as const,
-  myAssignments: (params: PagedRequest) =>
+  myAssignments: (params: MyPortfolioQueueParams) =>
     [...portfolioKeys.all, 'my-assignments', params] as const,
+  myQueue: (params: MyPortfolioQueueParams) =>
+    [...portfolioKeys.all, 'my-queue', params] as const,
   mySummary: () => [...portfolioKeys.all, 'my-summary'] as const,
   accountActions: (accountId: number) =>
     [...portfolioKeys.all, 'account', accountId, 'actions'] as const,
@@ -96,18 +99,29 @@ export function useAssignPortfolioBatch() {
   });
 }
 
-export function useMyPortfolioAssignments(params: PagedRequest) {
+export function useMyPortfolioAssignments(params: MyPortfolioQueueParams, enabled = true) {
   return useQuery({
     queryKey: portfolioKeys.myAssignments(params),
     queryFn: ({ signal }) => portfoliosApi.getMyAssignments(params, signal),
     placeholderData: keepPreviousData,
+    enabled,
   });
 }
 
-export function useMyPortfolioSummary() {
+export function useMyPortfolioQueue(params: MyPortfolioQueueParams, enabled = true) {
+  return useQuery({
+    queryKey: portfolioKeys.myQueue(params),
+    queryFn: ({ signal }) => portfoliosApi.getMyQueue(params, signal),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+}
+
+export function useMyPortfolioSummary(enabled = true) {
   return useQuery({
     queryKey: portfolioKeys.mySummary(),
     queryFn: ({ signal }) => portfoliosApi.getMySummary(signal),
+    enabled,
   });
 }
 

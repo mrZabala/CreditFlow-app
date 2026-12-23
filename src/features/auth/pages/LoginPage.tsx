@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { CheckCircle2, Eye, EyeOff, Lock, ShieldCheck, User } from 'lucide-react';
 import { toast } from 'sonner';
 import { env } from '@/config/env';
+import { getDefaultRouteForRole } from '@/config/permissions';
 import { isApiError } from '@/lib/errorNormalizer';
 import { Button } from '@/components/common/Button';
 import { CreditFlowLogo } from '@/components/common/CreditFlowLogo';
@@ -13,13 +14,17 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { loginSchema, type LoginFormValues } from '@/features/auth/schemas';
 
 export function LoginPage() {
-  const { login, isAuthenticated } = useAuth();
+  const { login, isAuthenticated, user: currentUser } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const redirectTo = searchParams.get('redirect') || '/dashboard';
+  const explicitRedirect = searchParams.get('redirect');
+  const safeExplicitRedirect =
+    explicitRedirect && explicitRedirect.startsWith('/') && explicitRedirect !== '/login'
+      ? explicitRedirect
+      : null;
 
   const {
     register,
@@ -31,7 +36,7 @@ export function LoginPage() {
   });
 
   if (isAuthenticated) {
-    return <Navigate to={redirectTo.startsWith('/') ? redirectTo : '/dashboard'} replace />;
+    return <Navigate to={safeExplicitRedirect ?? getDefaultRouteForRole(currentUser)} replace />;
   }
 
   const onSubmit = async (values: LoginFormValues) => {
@@ -39,7 +44,7 @@ export function LoginPage() {
     try {
       const user = await login(values);
       toast.success(`Bienvenido, ${user.fullName}`);
-      navigate(redirectTo.startsWith('/') ? redirectTo : '/dashboard', { replace: true });
+      navigate(safeExplicitRedirect ?? getDefaultRouteForRole(user), { replace: true });
     } catch (error) {
       const message = isApiError(error)
         ? error.message

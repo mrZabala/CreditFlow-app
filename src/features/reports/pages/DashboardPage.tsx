@@ -983,6 +983,32 @@ function AnalystIntelligenceDashboard() {
 export function DashboardPage() {
   const { user } = useAuth();
 
+  if (user?.role === AppRoles.SuperAdmin) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Panel de Plataforma SaaS · SuperAdmin"
+          description="Administración global de empresas (tenants), usuarios y carteras de la plataforma CreditFlow."
+          actions={
+            <Link to="/tenants">
+              <Button leftIcon={<UsersRound className="h-4 w-4" />}>Gestionar Empresas</Button>
+            </Link>
+          }
+        />
+        <Card>
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Tu rol <strong className="text-[#092B59] dark:text-white">SuperAdmin</strong> administra
+            empresas multi-tenant y configuraciones globales. Usa{' '}
+            <Link to="/tenants" className="font-semibold text-[#2583EB] hover:underline">
+              Empresas (Tenants)
+            </Link>{' '}
+            para aprobar, activar o suspender inquilinos.
+          </p>
+        </Card>
+      </div>
+    );
+  }
+
   if (user?.role === AppRoles.Collector) {
     return <CollectorGoalDashboard />;
   }

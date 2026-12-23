@@ -8,6 +8,7 @@ export const loanKeys = {
   paged: (params: LoansPagedParams) => [...loanKeys.all, 'paged', params] as const,
   byClient: (clientId: number) => [...loanKeys.all, 'client', clientId] as const,
   detail: (id: number) => [...loanKeys.all, 'detail', id] as const,
+  approvalLimit: () => [...loanKeys.all, 'approval-limit'] as const,
 };
 
 export function useLoansList(enabled = true) {
@@ -57,5 +58,14 @@ export function useCreateLoan() {
 export function useSimulateLoan() {
   return useMutation({
     mutationFn: (payload: SimulateLoanDto) => loansApi.simulate(payload),
+  });
+}
+
+export function useLoanApprovalLimit(enabled = true) {
+  return useQuery({
+    queryKey: loanKeys.approvalLimit(),
+    queryFn: ({ signal }) => loansApi.getApprovalLimit(signal),
+    enabled,
+    staleTime: 5 * 60_000,
   });
 }

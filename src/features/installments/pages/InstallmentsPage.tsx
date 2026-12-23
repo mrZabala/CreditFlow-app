@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarClock, Info } from 'lucide-react';
 import { INSTALLMENT_STATUS_OPTIONS, InstallmentStatus } from '@/types/enums';
@@ -29,6 +29,15 @@ export function InstallmentsPage() {
 
   const loansListQuery = useLoansList();
   const clientsListQuery = useClientsList();
+
+  // Auto-select first overdue (or active) loan so the page immediately surfaces actionable installments
+  useEffect(() => {
+    if (mode !== 'loan' || selectedLoanId !== 0) return;
+    const loans = loansListQuery.data ?? [];
+    if (loans.length === 0) return;
+    const priorityLoan = loans.find((l) => l.status === 4) ?? loans.find((l) => l.remainingBalance > 0) ?? loans[0];
+    if (priorityLoan) setSelectedLoanId(priorityLoan.id);
+  }, [mode, selectedLoanId, loansListQuery.data]);
 
   const loanDetailQuery = useLoanDetail(mode === 'loan' ? selectedLoanId : 0);
   const clientLoansQuery = useLoansByClient(mode === 'client' ? selectedClientId : 0);
@@ -76,8 +85,8 @@ export function InstallmentsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Cuotas y Cronogramas"
-        description="Consulta cuotas reales de préstamos, vencimientos, desglose de capital, interés, mora y saldos."
+        title="Cuotas por Vencer y En Mora"
+        description="Vista enfocada en cuotas accionables para seguimiento de cobro y control de vencimientos."
       />
 
       <div className="flex items-start gap-3 rounded-2xl border border-sky-200 bg-sky-50/70 p-4 text-xs text-sky-800 dark:border-sky-900/50 dark:bg-sky-950/30 dark:text-sky-300">

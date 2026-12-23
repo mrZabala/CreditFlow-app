@@ -200,6 +200,9 @@ export interface MyPortfolioSummaryDto {
   contactedCount: number;
   promiseToPayCount: number;
   paidCount: number;
+  overduePromisesCount?: number;
+  promisesTodayCount?: number;
+  uncontactedCount?: number;
   totalAssignedDebt: number;
   recoveredAmount: number;
   collectionGoalAmount?: number;
@@ -210,6 +213,30 @@ export interface MyPortfolioSummaryDto {
   teamName?: string | null;
   supervisorName?: string | null;
   actionsToday: number;
+}
+
+export type MyPortfolioQuickFilter =
+  | ''
+  | 'overdue_promises'
+  | 'pending_today'
+  | 'promises'
+  | 'uncontacted'
+  | 'paid';
+
+export interface MyPortfolioQueueParams extends PagedRequest {
+  status?: PortfolioAccountStatus;
+  quickFilter?: MyPortfolioQuickFilter;
+}
+
+export interface MyPortfolioQueueDto {
+  summary: MyPortfolioSummaryDto;
+  accounts: {
+    items: PortfolioAccountDto[];
+    pageNumber: number;
+    pageSize: number;
+    totalCount: number;
+    totalPages: number;
+  };
 }
 
 export interface PortfolioBatchesPagedParams extends PagedRequest {

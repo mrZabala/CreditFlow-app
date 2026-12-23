@@ -16,10 +16,11 @@ export function useCollectionsByLoan(loanId: number) {
   });
 }
 
-export function useOverduePromises() {
+export function useOverduePromises(enabled = true) {
   return useQuery({
     queryKey: collectionKeys.overduePromises(),
     queryFn: ({ signal }) => collectionsApi.getOverduePromises(signal),
+    enabled,
   });
 }
 

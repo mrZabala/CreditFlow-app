@@ -14,6 +14,7 @@ import { EmptyState, ErrorState, PageHeader, TableSkeleton } from '@/components/
 import { Input, Select, Textarea } from '@/components/forms/FormFields';
 import { ConfirmDialog } from '@/components/modals/Modal';
 import { Pagination } from '@/components/tables/Pagination';
+import { Can } from '@/components/Can';
 import { RequirePermission } from '@/features/auth/components/RequirePermission';
 import { useLoansList } from '@/features/loans/hooks';
 import { CreatePaymentModal } from '@/features/payments/components/CreatePaymentModal';
@@ -243,7 +244,7 @@ export function PaymentsPage() {
                           <Eye className="h-4 w-4" />
                         </button>
                         {!payment.isReversed && (
-                          <RequirePermission permission={SecurityPolicies.AdminOnly}>
+                          <Can permission={SecurityPolicies.AdminOnly}>
                             <button
                               type="button"
                               onClick={() => {
@@ -256,7 +257,7 @@ export function PaymentsPage() {
                             >
                               <RotateCcw className="h-4 w-4" />
                             </button>
-                          </RequirePermission>
+                          </Can>
                         )}
                       </div>
                     </td>

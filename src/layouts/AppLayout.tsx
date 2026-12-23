@@ -29,9 +29,18 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { env } from '@/config/env';
-import { hasPermission, SecurityPolicies, type SecurityPolicy } from '@/config/permissions';
+import {
+  AppRoles,
+  getDefaultRouteForRole,
+  hasPermission,
+  SecurityPolicies,
+  type AppRole,
+  type SecurityPolicy,
+} from '@/config/permissions';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/features/auth/AuthContext';
+import { useOverduePromises } from '@/features/collections/hooks';
+import { useMyPortfolioSummary } from '@/features/portfolios/hooks';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { Badge } from '@/components/common/Badge';
 import { CreditFlowLogo } from '@/components/common/CreditFlowLogo';
@@ -40,12 +49,13 @@ interface NavItem {
   to: string;
   label: string;
   icon: typeof LayoutDashboard;
-  permission?: SecurityPolicy;
+  permission?: SecurityPolicy | null;
+  hideForRoles?: readonly AppRole[];
   section: 'core' | 'operations' | 'admin';
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, section: 'core' },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, permission: null, section: 'core' },
   {
     to: '/my-portfolio',
     label: 'Mi Cartera',
@@ -83,7 +93,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     to: '/installments',
-    label: 'Cuotas',
+    label: 'Cuotas en Mora',
     icon: CalendarClock,
     permission: SecurityPolicies.CanManageCredits,
     section: 'operations',
@@ -95,12 +105,26 @@ const NAV_ITEMS: NavItem[] = [
     permission: SecurityPolicies.CanRegisterPayments,
     section: 'operations',
   },
-  { to: '/collections', label: 'Cobranzas', icon: PhoneCall, section: 'operations' },
+  {
+    to: '/collections',
+    label: 'Cobranzas',
+    icon: PhoneCall,
+    permission: SecurityPolicies.CanManageCollections,
+    hideForRoles: [AppRoles.Collector],
+    section: 'operations',
+  },
   {
     to: '/reports',
     label: 'Reportes',
     icon: BarChart3,
     permission: SecurityPolicies.CanViewReports,
+    section: 'admin',
+  },
+  {
+    to: '/teams',
+    label: 'Equipos y Metas',
+    icon: UsersRound,
+    permission: SecurityPolicies.CanViewTeamPerformance,
     section: 'admin',
   },
   {
@@ -111,20 +135,12 @@ const NAV_ITEMS: NavItem[] = [
     section: 'admin',
   },
   {
-    to: '/teams',
-    label: 'Equipos y Metas',
-    icon: UsersRound,
-    permission: SecurityPolicies.CanManageTeams,
-    section: 'admin',
-  },
-  {
     to: '/tenants',
     label: 'Empresas (Tenants)',
     icon: Building2,
     permission: SecurityPolicies.SuperAdminOnly,
     section: 'admin',
   },
-  { to: '/notifications', label: 'Notificaciones', icon: Bell, section: 'admin' },
   {
     to: '/settings',
     label: 'Configuración',
@@ -142,21 +158,44 @@ export function AppLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
+  const notifMenuRef = useRef<HTMLDivElement>(null);
+
+  const canWorkPortfolio = hasPermission(user, SecurityPolicies.CanWorkAssignedPortfolio);
+  const canManageCollections = hasPermission(user, SecurityPolicies.CanManageCollections);
+  const overduePromisesQuery = useOverduePromises(canManageCollections);
+  const mySummaryQuery = useMyPortfolioSummary(canWorkPortfolio);
+
+  const overduePromisesCount = overduePromisesQuery.data?.length ?? 0;
+  const portfolioAlertsCount =
+    (mySummaryQuery.data?.overduePromisesCount ?? 0) +
+    (mySummaryQuery.data?.promisesTodayCount ?? 0);
+  const totalAlerts = overduePromisesCount + portfolioAlertsCount;
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
         setProfileMenuOpen(false);
       }
+      if (notifMenuRef.current && !notifMenuRef.current.contains(event.target as Node)) {
+        setNotifOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const visibleNavItems = NAV_ITEMS.filter(
-    (item) => !item.permission || hasPermission(user?.role, item.permission),
-  );
+  const visibleNavItems = NAV_ITEMS.filter((item) => {
+    if (
+      item.hideForRoles &&
+      user?.role &&
+      item.hideForRoles.some((r) => r.toLowerCase() === user.role.toLowerCase())
+    ) {
+      return false;
+    }
+    return !item.permission || hasPermission(user, item.permission);
+  });
 
   const handleLogout = async () => {
     setProfileMenuOpen(false);
@@ -224,7 +263,11 @@ export function AppLayout() {
         )}
       >
         <div className="flex h-16 items-center justify-between border-b border-slate-100 px-4 dark:border-slate-800">
-          <Link to="/dashboard" className="flex items-center overflow-hidden" aria-label={env.appName}>
+          <Link
+            to={getDefaultRouteForRole(user)}
+            className="flex items-center overflow-hidden"
+            aria-label={env.appName}
+          >
             <CreditFlowLogo variant={collapsed ? 'mark' : 'compact'} />
           </Link>
 
@@ -281,13 +324,80 @@ export function AppLayout() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <Link
-              to="/notifications"
-              aria-label="Notificaciones"
-              className="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-            >
-              <Bell className="h-5 w-5" />
-            </Link>
+            {/* Compact Actionable Notification Drawer / Popover */}
+            <div className="relative" ref={notifMenuRef}>
+              <button
+                type="button"
+                onClick={() => setNotifOpen((open) => !open)}
+                aria-label="Notificaciones y alertas"
+                aria-expanded={notifOpen}
+                className="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 cursor-pointer"
+              >
+                <Bell className="h-5 w-5" />
+                {totalAlerts > 0 && (
+                  <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#CE1126] px-1 text-[10px] font-bold text-white">
+                    {totalAlerts > 99 ? '99+' : totalAlerts}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2 dark:border-slate-800">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                      Alertas operativas
+                    </p>
+                    <Badge tone={totalAlerts > 0 ? 'danger' : 'neutral'}>
+                      {totalAlerts} pendientes
+                    </Badge>
+                  </div>
+                  <div className="mt-2 space-y-2 text-xs">
+                    {canWorkPortfolio && portfolioAlertsCount > 0 && (
+                      <Link
+                        to="/my-portfolio"
+                        onClick={() => setNotifOpen(false)}
+                        className="block rounded-xl bg-amber-50 p-2.5 text-amber-900 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-200"
+                      >
+                        <p className="font-semibold">
+                          {portfolioAlertsCount} promesa(s) por atender en Mi Cartera
+                        </p>
+                        <p className="mt-0.5 text-[11px] opacity-80">
+                          Ir directamente a tu cola priorizada de gestión.
+                        </p>
+                      </Link>
+                    )}
+                    {canManageCollections && overduePromisesCount > 0 && (
+                      <Link
+                        to={user?.role === AppRoles.Collector ? '/my-portfolio' : '/collections'}
+                        onClick={() => setNotifOpen(false)}
+                        className="block rounded-xl bg-rose-50 p-2.5 text-rose-900 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-200"
+                      >
+                        <p className="font-semibold">
+                          {overduePromisesCount} promesa(s) de préstamos vencidas
+                        </p>
+                        <p className="mt-0.5 text-[11px] opacity-80">
+                          Requieren seguimiento inmediato hoy.
+                        </p>
+                      </Link>
+                    )}
+                    {totalAlerts === 0 && (
+                      <p className="py-4 text-center text-slate-500">
+                        Sin alertas urgentes por el momento.
+                      </p>
+                    )}
+                  </div>
+                  <div className="mt-3 border-t border-slate-100 pt-2 text-right dark:border-slate-800">
+                    <Link
+                      to="/notifications"
+                      onClick={() => setNotifOpen(false)}
+                      className="text-xs font-semibold text-[#2583EB] hover:underline"
+                    >
+                      Ver historial completo →
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </div>
 
             <button
               type="button"

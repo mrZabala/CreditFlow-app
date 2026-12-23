@@ -8,11 +8,13 @@ export const AppRoles = {
 
 export type AppRole = (typeof AppRoles)[keyof typeof AppRoles];
 
-const ADMIN_ROLES: readonly AppRole[] = [
+const PLATFORM_AND_TENANT_ADMIN_ROLES: readonly AppRole[] = [
   AppRoles.SuperAdmin,
   AppRoles.TenantAdmin,
   AppRoles.Admin,
 ];
+
+const TENANT_ADMIN_ROLES: readonly AppRole[] = [AppRoles.TenantAdmin, AppRoles.Admin];
 
 export const SecurityPolicies = {
   SuperAdminOnly: 'SuperAdminOnly',
@@ -32,38 +34,66 @@ export const SecurityPolicies = {
 export type SecurityPolicy = (typeof SecurityPolicies)[keyof typeof SecurityPolicies];
 
 /**
- * Exact mirror of CreditFlow .NET 10 multi-tenant authorization policies.
- * Backend defines Admin as alias of TenantAdmin; SuperAdmin has global tenant management.
+ * Exact 1:1 mirror of CreditFlow .NET 10 multi-tenant authorization policies in Program.cs.
+ * SuperAdmin manages SaaS tenants & platform administration, NOT tenant credit origination.
  */
 export const POLICY_ROLES: Record<SecurityPolicy, readonly AppRole[]> = {
   [SecurityPolicies.SuperAdminOnly]: [AppRoles.SuperAdmin],
-  [SecurityPolicies.AdminOnly]: ADMIN_ROLES,
-  [SecurityPolicies.CanManageUsers]: ADMIN_ROLES,
-  [SecurityPolicies.CanManageTeams]: ADMIN_ROLES,
-  [SecurityPolicies.CanViewTeamPerformance]: [...ADMIN_ROLES, AppRoles.Analyst],
-  [SecurityPolicies.CanManagePortfolios]: ADMIN_ROLES,
-  [SecurityPolicies.CanViewAllPortfolios]: [...ADMIN_ROLES, AppRoles.Analyst],
-  [SecurityPolicies.CanWorkAssignedPortfolio]: [...ADMIN_ROLES, AppRoles.Collector],
-  [SecurityPolicies.CanManageCredits]: [...ADMIN_ROLES, AppRoles.Analyst],
-  [SecurityPolicies.CanRegisterPayments]: [...ADMIN_ROLES, AppRoles.Analyst, AppRoles.Collector],
-  [SecurityPolicies.CanManageCollections]: [...ADMIN_ROLES, AppRoles.Collector],
-  [SecurityPolicies.CanViewReports]: [...ADMIN_ROLES, AppRoles.Analyst, AppRoles.Collector],
+  [SecurityPolicies.AdminOnly]: PLATFORM_AND_TENANT_ADMIN_ROLES,
+  [SecurityPolicies.CanManageUsers]: PLATFORM_AND_TENANT_ADMIN_ROLES,
+  [SecurityPolicies.CanManageTeams]: PLATFORM_AND_TENANT_ADMIN_ROLES,
+  [SecurityPolicies.CanViewTeamPerformance]: [...PLATFORM_AND_TENANT_ADMIN_ROLES, AppRoles.Analyst],
+  [SecurityPolicies.CanManagePortfolios]: PLATFORM_AND_TENANT_ADMIN_ROLES,
+  [SecurityPolicies.CanViewAllPortfolios]: [...PLATFORM_AND_TENANT_ADMIN_ROLES, AppRoles.Analyst],
+  [SecurityPolicies.CanWorkAssignedPortfolio]: [
+    ...PLATFORM_AND_TENANT_ADMIN_ROLES,
+    AppRoles.Collector,
+  ],
+  [SecurityPolicies.CanManageCredits]: [...TENANT_ADMIN_ROLES, AppRoles.Analyst],
+  [SecurityPolicies.CanRegisterPayments]: [
+    ...TENANT_ADMIN_ROLES,
+    AppRoles.Analyst,
+    AppRoles.Collector,
+  ],
+  [SecurityPolicies.CanManageCollections]: [...TENANT_ADMIN_ROLES, AppRoles.Collector],
+  [SecurityPolicies.CanViewReports]: [
+    ...TENANT_ADMIN_ROLES,
+    AppRoles.Analyst,
+    AppRoles.Collector,
+  ],
 };
 
 export const ANALYST_MAX_LOAN_AMOUNT = 200_000;
 
-export function hasPermission(role: string | null | undefined, policy: SecurityPolicy): boolean {
+export type RoleSubject = string | { role?: string | null } | null | undefined;
+
+function extractRole(subject: RoleSubject): string | null {
+  if (!subject) return null;
+  if (typeof subject === 'string') return subject;
+  return subject.role ?? null;
+}
+
+export function hasPermission(subject: RoleSubject, policy: SecurityPolicy): boolean {
+  const role = extractRole(subject);
   if (!role) return false;
   const allowedRoles = POLICY_ROLES[policy];
   return allowedRoles.some((allowed) => allowed.toLowerCase() === role.toLowerCase());
 }
 
-export function isAdminRole(role: string | null | undefined): boolean {
-  return hasPermission(role, SecurityPolicies.AdminOnly);
+export function isAdminRole(subject: RoleSubject): boolean {
+  return hasPermission(subject, SecurityPolicies.AdminOnly);
 }
 
-export function isSuperAdminRole(role: string | null | undefined): boolean {
-  return hasPermission(role, SecurityPolicies.SuperAdminOnly);
+export function isSuperAdminRole(subject: RoleSubject): boolean {
+  return hasPermission(subject, SecurityPolicies.SuperAdminOnly);
+}
+
+export function getDefaultRouteForRole(subject: RoleSubject): string {
+  const role = extractRole(subject);
+  if (!role) return '/dashboard';
+  if (role.toLowerCase() === AppRoles.SuperAdmin.toLowerCase()) return '/tenants';
+  if (role.toLowerCase() === AppRoles.Collector.toLowerCase()) return '/my-portfolio';
+  return '/dashboard';
 }
 
 export function formatRoleLabel(role: string | null | undefined): string {

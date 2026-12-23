@@ -4,6 +4,8 @@ import type {
   AssignPortfolioRequestDto,
   AssignPortfolioResponseDto,
   LogAccountActionRequestDto,
+  MyPortfolioQueueDto,
+  MyPortfolioQueueParams,
   MyPortfolioSummaryDto,
   PortfolioAccountActionDto,
   PortfolioAccountDto,
@@ -150,18 +152,40 @@ export const portfoliosApi = {
   },
 
   getMyAssignments: async (
-    params: PagedRequest,
+    params: MyPortfolioQueueParams,
     signal?: AbortSignal,
   ): Promise<PagedResponse<PortfolioAccountDto>> => {
     const { data } = await apiClient.get<PagedResponse<PortfolioAccountDto>>(
       '/portfolios/my-assignments',
-      { params: cleanPagedParams(params), signal },
+      {
+        params: {
+          ...cleanPagedParams(params),
+          ...(params.status !== undefined ? { status: params.status } : {}),
+          ...(params.quickFilter ? { quickFilter: params.quickFilter } : {}),
+        },
+        signal,
+      },
     );
     return data;
   },
 
   getMySummary: async (signal?: AbortSignal): Promise<MyPortfolioSummaryDto> => {
     const { data } = await apiClient.get<MyPortfolioSummaryDto>('/portfolios/my-summary', {
+      signal,
+    });
+    return data;
+  },
+
+  getMyQueue: async (
+    params: MyPortfolioQueueParams,
+    signal?: AbortSignal,
+  ): Promise<MyPortfolioQueueDto> => {
+    const { data } = await apiClient.get<MyPortfolioQueueDto>('/portfolios/my-queue', {
+      params: {
+        ...cleanPagedParams(params),
+        ...(params.status !== undefined ? { status: params.status } : {}),
+        ...(params.quickFilter ? { quickFilter: params.quickFilter } : {}),
+      },
       signal,
     });
     return data;

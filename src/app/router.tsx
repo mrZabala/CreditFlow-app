@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { SecurityPolicies } from '@/config/permissions';
+import { getDefaultRouteForRole, SecurityPolicies } from '@/config/permissions';
 import { AppLayout } from '@/layouts/AppLayout';
+import { useAuth } from '@/features/auth/AuthContext';
 import { ProtectedRoute } from '@/features/auth/components/RequirePermission';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { ForbiddenPage } from '@/features/auth/pages/ForbiddenPage';
@@ -26,6 +27,11 @@ import { TeamsManagementPage } from '@/features/teams/pages/TeamsManagementPage'
 import { TenantOnboardPage } from '@/features/tenants/pages/TenantOnboardPage';
 import { TenantsManagementPage } from '@/features/tenants/pages/TenantsManagementPage';
 
+function RoleHomeRedirect() {
+  const { user } = useAuth();
+  return <Navigate to={getDefaultRouteForRole(user)} replace />;
+}
+
 export function AppRoutes() {
   return (
     <Routes>
@@ -42,7 +48,7 @@ export function AppRoutes() {
           </ProtectedRoute>
         }
       >
-        <Route index element={<Navigate to="/dashboard" replace />} />
+        <Route index element={<RoleHomeRedirect />} />
         <Route path="/dashboard" element={<DashboardPage />} />
 
         {/* Collector (Gestor) & Admin Work Queue */}
@@ -140,7 +146,14 @@ export function AppRoutes() {
             </ProtectedRoute>
           }
         />
-        <Route path="/collections" element={<CollectionsPage />} />
+        <Route
+          path="/collections"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanManageCollections}>
+              <CollectionsPage />
+            </ProtectedRoute>
+          }
+        />
 
         {/* Reports (role-scoped content) */}
         <Route
@@ -166,7 +179,7 @@ export function AppRoutes() {
         <Route
           path="/teams"
           element={
-            <ProtectedRoute requiredPermission={SecurityPolicies.CanManageTeams}>
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanViewTeamPerformance}>
               <TeamsManagementPage />
             </ProtectedRoute>
           }
@@ -192,7 +205,7 @@ export function AppRoutes() {
         <Route path="/403" element={<ForbiddenPage />} />
       </Route>
 
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      <Route path="*" element={<RoleHomeRedirect />} />
     </Routes>
   );
 }

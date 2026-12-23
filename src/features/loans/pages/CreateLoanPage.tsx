@@ -20,7 +20,7 @@ import { FormField, Input, Select } from '@/components/forms/FormFields';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useClientsList } from '@/features/clients/hooks';
 import { useLoanProducts } from '@/features/loan-products/hooks';
-import { useCreateLoan, useSimulateLoan } from '@/features/loans/hooks';
+import { useCreateLoan, useLoanApprovalLimit, useSimulateLoan } from '@/features/loans/hooks';
 import { createLoanSchema, type CreateLoanFormValues } from '@/features/loans/schemas';
 import type { LoanSimulationDto } from '@/features/loans/types';
 
@@ -34,8 +34,11 @@ export function CreateLoanPage() {
 
   const clientsQuery = useClientsList();
   const productsQuery = useLoanProducts(true);
+  const approvalLimitQuery = useLoanApprovalLimit(user?.role === AppRoles.Analyst);
   const simulateMutation = useSimulateLoan();
   const createMutation = useCreateLoan();
+
+  const analystMaxApprovalAmount = approvalLimitQuery.data ?? ANALYST_MAX_LOAN_AMOUNT;
 
   const [simulation, setSimulation] = useState<LoanSimulationDto | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -71,7 +74,7 @@ export function CreateLoanPage() {
   );
 
   const isAnalystOverLimit =
-    user?.role === AppRoles.Analyst && Number(principalAmount) > ANALYST_MAX_LOAN_AMOUNT;
+    user?.role === AppRoles.Analyst && Number(principalAmount) > analystMaxApprovalAmount;
 
   const handleSimulate = async () => {
     setServerError(null);

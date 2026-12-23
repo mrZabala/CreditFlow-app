@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { ArrowRight, Copy, MessageCircle, PhoneCall } from 'lucide-react';
 import { toast } from 'sonner';
 import { isApiError } from '@/lib/errorNormalizer';
 import {
@@ -31,12 +32,17 @@ export function LogAccountActionModal({
   open,
   onClose,
   account,
+  onSaveAndNext,
+  hasNext = false,
 }: {
   open: boolean;
   onClose: () => void;
   account: PortfolioAccountDto | null;
+  onSaveAndNext?: () => void;
+  hasNext?: boolean;
 }) {
   const [serverError, setServerError] = useState<string | null>(null);
+  const advanceAfterSaveRef = useRef(false);
   const actionsQuery = usePortfolioAccountActions(open && account ? account.id : 0);
   const logMutation = useLogPortfolioAccountAction();
 
@@ -47,6 +53,7 @@ export function LogAccountActionModal({
     handleSubmit,
     watch,
     reset,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LogAccountActionFormValues>({
     resolver: zodResolver(logAccountActionSchema),
@@ -98,10 +105,40 @@ export function LogAccountActionModal({
         },
       });
       toast.success(`Gestión registrada para ${account.debtorName}.`);
-      onClose();
+      if (advanceAfterSaveRef.current && onSaveAndNext && hasNext) {
+        advanceAfterSaveRef.current = false;
+        onSaveAndNext();
+      } else {
+        advanceAfterSaveRef.current = false;
+        onClose();
+      }
     } catch (error) {
+      advanceAfterSaveRef.current = false;
       setServerError(isApiError(error) ? error.message : 'No se pudo guardar la gestión.');
     }
+  };
+
+  const cleanPhone = (account?.phone ?? '').replace(/[^\d+]/g, '');
+  const whatsappPhone = cleanPhone.replace(/^\+/, '');
+
+  const copyText = async (value: string, label: string) => {
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(`${label} copiado: ${value}`);
+    } catch {
+      toast.error('No se pudo copiar al portapapeles.');
+    }
+  };
+
+  const applyQuickPreset = (
+    presetOutcome: CollectionOutcome,
+    presetStatus: PortfolioAccountStatus,
+    defaultNote: string,
+  ) => {
+    setValue('outcome', presetOutcome, { shouldValidate: true });
+    setValue('newStatus', presetStatus, { shouldValidate: true });
+    setValue('notes', defaultNote, { shouldValidate: true });
   };
 
   return (
@@ -123,37 +160,160 @@ export function LogAccountActionModal({
           <Button
             type="submit"
             form="log-account-action-form"
+            variant={hasNext && onSaveAndNext ? 'outline' : 'primary'}
+            onClick={() => {
+              advanceAfterSaveRef.current = false;
+            }}
             isLoading={isSubmitting || logMutation.isPending}
           >
-            Guardar gestión
+            Guardar
           </Button>
+          {hasNext && onSaveAndNext && (
+            <Button
+              type="submit"
+              form="log-account-action-form"
+              onClick={() => {
+                advanceAfterSaveRef.current = true;
+              }}
+              isLoading={isSubmitting || logMutation.isPending}
+              rightIcon={<ArrowRight className="h-4 w-4" />}
+            >
+              Guardar y Siguiente
+            </Button>
+          )}
         </>
       }
     >
       {account && (
         <div className="space-y-5">
-          {/* Debtor contact quick card */}
-          <div className="grid gap-3 rounded-xl bg-slate-50 p-3.5 text-xs sm:grid-cols-3 dark:bg-slate-950">
-            <div>
-              <p className="text-slate-500">Documento / Teléfono</p>
-              <p className="font-mono font-semibold text-slate-900 dark:text-white">
-                {account.documentNumber}
-              </p>
-              <p className="font-medium text-[#002F6C] dark:text-[#38D4E2]">{account.phone}</p>
-            </div>
-            <div>
-              <p className="text-slate-500">Producto / Atraso</p>
-              <p className="font-semibold">{account.productName || 'Cuenta de cobro'}</p>
-              <p className="text-[#CE1126] font-semibold">{account.daysPastDue} días de atraso</p>
-            </div>
-            <div>
-              <p className="text-slate-500">Deuda Total / Estado</p>
-              <p className="text-sm font-bold tabular-nums">
-                {formatCurrency(account.totalDebt, account.currency)}
-              </p>
-              <div className="mt-0.5">
-                <PortfolioAccountStatusBadge status={account.status} />
+          {/* Debtor contact quick card + 1-click Call / WhatsApp / Copy */}
+          <div className="rounded-xl bg-slate-50 p-3.5 text-xs dark:bg-slate-950 space-y-3">
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <p className="text-slate-500">Documento / Teléfono</p>
+                <p className="font-mono font-semibold text-slate-900 dark:text-white">
+                  {account.documentNumber}
+                </p>
+                <p className="font-medium text-[#002F6C] dark:text-[#38D4E2]">{account.phone}</p>
               </div>
+              <div>
+                <p className="text-slate-500">Producto / Atraso</p>
+                <p className="font-semibold">{account.productName || 'Cuenta de cobro'}</p>
+                <p className="text-[#CE1126] font-semibold">{account.daysPastDue} días de atraso</p>
+              </div>
+              <div>
+                <p className="text-slate-500">Deuda Total / Estado</p>
+                <p className="text-sm font-bold tabular-nums">
+                  {formatCurrency(account.totalDebt, account.currency)}
+                </p>
+                <div className="mt-0.5">
+                  <PortfolioAccountStatusBadge status={account.status} />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 border-t border-slate-200/80 pt-2.5 dark:border-slate-800">
+              {cleanPhone && (
+                <a
+                  href={`tel:${cleanPhone}`}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#092B59] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#124A91]"
+                >
+                  <PhoneCall className="h-3.5 w-3.5" />
+                  Llamar
+                </a>
+              )}
+              {whatsappPhone && (
+                <a
+                  href={`https://wa.me/${whatsappPhone}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  WhatsApp
+                </a>
+              )}
+              {account.phone && (
+                <button
+                  type="button"
+                  onClick={() => void copyText(account.phone, 'Teléfono')}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  Copiar tel.
+                </button>
+              )}
+              {account.documentNumber && (
+                <button
+                  type="button"
+                  onClick={() => void copyText(account.documentNumber, 'Documento')}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  Copiar cédula
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* 1-click Quick Outcome Presets */}
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+              Resultado rápido (1 clic)
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() =>
+                  applyQuickPreset(
+                    CollectionOutcome.PromiseToPay,
+                    PortfolioAccountStatus.PromiseToPay,
+                    'Titular contactado, confirma promesa de pago.',
+                  )
+                }
+                className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300 cursor-pointer"
+              >
+                Promesa de pago
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  applyQuickPreset(
+                    CollectionOutcome.NoContact,
+                    PortfolioAccountStatus.Unreachable,
+                    'No contesta la llamada. Se deja registro para reintento.',
+                  )
+                }
+                className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300 cursor-pointer"
+              >
+                No contesta
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  applyQuickPreset(
+                    CollectionOutcome.NoContact,
+                    PortfolioAccountStatus.Unreachable,
+                    'Número equivocado o fuera de servicio.',
+                  )
+                }
+                className="rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 cursor-pointer"
+              >
+                Número equivocado
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  applyQuickPreset(
+                    CollectionOutcome.RefusalToPay,
+                    PortfolioAccountStatus.Contacted,
+                    'Titular contactado, manifiesta negativa de pago.',
+                  )
+                }
+                className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 cursor-pointer"
+              >
+                Se niega a pagar
+              </button>
             </div>
           </div>
 

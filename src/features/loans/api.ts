@@ -45,4 +45,12 @@ export const loansApi = {
     const { data } = await apiClient.post<LoanSimulationDto>('/loans/simulate', payload);
     return data;
   },
+
+  getApprovalLimit: async (signal?: AbortSignal): Promise<number> => {
+    const { data } = await apiClient.get<{ analystMaxApprovalAmount: number }>(
+      '/loans/approval-limit',
+      { signal },
+    );
+    return data.analystMaxApprovalAmount;
+  },
 };
