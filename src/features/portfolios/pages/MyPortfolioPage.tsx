@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   Briefcase,
@@ -44,15 +45,16 @@ import type {
 } from '@/features/portfolios/types';
 
 const QUICK_FILTERS: { id: MyPortfolioQuickFilter; label: string }[] = [
-  { id: '', label: 'Todas (priorizadas)' },
+  { id: '', label: 'Todos los casos' },
+  { id: 'managed', label: 'Gestionados' },
+  { id: 'in_payment', label: 'En proceso de pago / Acuerdo' },
+  { id: 'paid', label: 'Pagados / Recuperados' },
   { id: 'overdue_promises', label: 'Promesas vencidas / hoy' },
-  { id: 'pending_today', label: 'Pendientes hoy' },
   { id: 'uncontacted', label: 'Sin contactar' },
-  { id: 'promises', label: 'Con promesa' },
-  { id: 'paid', label: 'Recuperadas' },
 ];
 
 export function MyPortfolioPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<'portfolios' | 'loan_promises'>('portfolios');
   const [pageNumber, setPageNumber] = useState(1);
   const [pageSize, setPageSize] = useState(15);
@@ -60,8 +62,18 @@ export function MyPortfolioPage() {
   const [quickFilter, setQuickFilter] = useState<MyPortfolioQuickFilter>('');
   const [statusFilter, setStatusFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
-  const [activeAccountId, setActiveAccountId] = useState<number | null>(null);
+  const [activeAccountId, setActiveAccountId] = useState<number | null>(() => {
+    const param = Number(searchParams.get('accountId'));
+    return Number.isInteger(param) && param > 0 ? param : null;
+  });
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+
+  useEffect(() => {
+    const param = Number(searchParams.get('accountId'));
+    if (Number.isInteger(param) && param > 0) {
+      setActiveAccountId(param);
+    }
+  }, [searchParams]);
 
   const debouncedSearch = useDebounce(search, 300);
 
@@ -377,22 +389,42 @@ export function MyPortfolioPage() {
                         </td>
                         <td className="px-4 py-3.5 text-right tabular-nums">
                           <p className="font-bold text-slate-900 dark:text-white">
-                            {formatCurrency(account.totalDebt, account.currency)}
+                            {formatCurrency(
+                              account.remainingBalance ?? account.totalDebt,
+                              account.currency,
+                            )}
                           </p>
+                          {(account.paidAmount ?? 0) > 0 && (
+                            <p className="text-[11px] font-medium text-emerald-600">
+                              Abonado: {formatCurrency(account.paidAmount ?? 0, account.currency)}
+                            </p>
+                          )}
                           <p className="text-xs font-semibold text-[#CE1126]">
                             {account.daysPastDue} días atraso
                           </p>
                         </td>
                         <td className="px-4 py-3.5">
-                          <PortfolioAccountStatusBadge status={account.status} />
-                          {account.nextPromiseDate && (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <PortfolioAccountStatusBadge status={account.status} />
+                            {account.hasActivePaymentPlan && (
+                              <Badge tone="info">Plan activo</Badge>
+                            )}
+                          </div>
+                          {account.nextPlanDueDate ? (
+                            <p className="mt-1 text-xs text-[#092B59] dark:text-[#60A5FA] font-medium">
+                              Próx. cuota: {formatDate(account.nextPlanDueDate)}
+                              {account.nextPlanInstallmentAmount
+                                ? ` · ${formatCurrency(account.nextPlanInstallmentAmount, account.currency)}`
+                                : ''}
+                            </p>
+                          ) : account.nextPromiseDate ? (
                             <p className="mt-1 text-xs text-slate-500">
                               Promesa: {formatDate(account.nextPromiseDate)}
                               {account.nextPromiseAmount
                                 ? ` · ${formatCurrency(account.nextPromiseAmount, account.currency)}`
                                 : ''}
                             </p>
-                          )}
+                          ) : null}
                         </td>
                         <td className="px-4 py-3.5 text-right">
                           <Button
@@ -485,7 +517,13 @@ export function MyPortfolioPage() {
 
       <LogAccountActionModal
         open={Boolean(activeAccount)}
-        onClose={() => setActiveAccountId(null)}
+        onClose={() => {
+          setActiveAccountId(null);
+          if (searchParams.has('accountId')) {
+            searchParams.delete('accountId');
+            setSearchParams(searchParams, { replace: true });
+          }
+        }}
         account={activeAccount}
         hasNext={hasNextAccount}
         onSaveAndNext={handleSaveAndNext}

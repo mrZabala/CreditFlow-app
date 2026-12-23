@@ -5,7 +5,7 @@ import { isApiError } from '@/lib/errorNormalizer';
 import { SPLIT_STRATEGY_OPTIONS, SplitStrategy } from '@/types/enums';
 import { formatCurrency, formatNumber } from '@/utils/formatters';
 import { Button } from '@/components/common/Button';
-import { Select } from '@/components/forms/FormFields';
+import { Input, Select } from '@/components/forms/FormFields';
 import { Modal } from '@/components/modals/Modal';
 import { useCollectorsList } from '@/features/users/hooks';
 import { useAssignPortfolioBatch } from '@/features/portfolios/hooks';
@@ -24,6 +24,7 @@ export function AssignPortfolioModal({
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [strategy, setStrategy] = useState<SplitStrategy>(SplitStrategy.EqualCount);
   const [onlyUnassigned, setOnlyUnassigned] = useState(true);
+  const [maxAccountsInput, setMaxAccountsInput] = useState('');
   const [serverError, setServerError] = useState<string | null>(null);
 
   const collectorsQuery = useCollectorsList(open);
@@ -34,6 +35,7 @@ export function AssignPortfolioModal({
     setSelectedIds([]);
     setStrategy(SplitStrategy.EqualCount);
     setOnlyUnassigned(batch.unassignedRecords > 0);
+    setMaxAccountsInput('');
     setServerError(null);
   }, [open, batch]);
 
@@ -43,11 +45,16 @@ export function AssignPortfolioModal({
     [collectors, selectedIds],
   );
 
-  const targetCount = batch
+  const availableCount = batch
     ? onlyUnassigned
       ? batch.unassignedRecords
       : batch.validRecords
     : 0;
+  const parsedMax = Number(maxAccountsInput);
+  const targetCount =
+    maxAccountsInput.trim() !== '' && Number.isFinite(parsedMax) && parsedMax > 0
+      ? Math.min(availableCount, Math.floor(parsedMax))
+      : availableCount;
 
   const splitRows = useMemo(
     () =>
@@ -73,6 +80,10 @@ export function AssignPortfolioModal({
           collectorIds: selectedIds,
           strategy,
           onlyUnassigned,
+          maxAccountsToAssign:
+            maxAccountsInput.trim() !== '' && Number.isFinite(parsedMax) && parsedMax > 0
+              ? Math.floor(parsedMax)
+              : null,
         },
       });
       toast.success(
@@ -118,7 +129,7 @@ export function AssignPortfolioModal({
             </div>
           )}
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
                 Estrategia de reparto
@@ -134,6 +145,19 @@ export function AssignPortfolioModal({
                 ))}
               </Select>
             </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                Cantidad específica (opcional)
+              </label>
+              <Input
+                type="number"
+                min={1}
+                max={availableCount || undefined}
+                placeholder={`Todas (${availableCount})`}
+                value={maxAccountsInput}
+                onChange={(e) => setMaxAccountsInput(e.target.value)}
+              />
+            </div>
             <div className="flex items-end pb-2">
               <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
                 <input
@@ -142,7 +166,7 @@ export function AssignPortfolioModal({
                   onChange={(e) => setOnlyUnassigned(e.target.checked)}
                   className="h-4 w-4 rounded border-slate-300 text-[#002F6C]"
                 />
-                Solo cuentas sin asignar ({batch.unassignedRecords} de {batch.validRecords})
+                Solo sin asignar ({batch.unassignedRecords} de {batch.validRecords})
               </label>
             </div>
           </div>

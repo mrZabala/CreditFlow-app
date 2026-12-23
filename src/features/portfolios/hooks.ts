@@ -3,8 +3,11 @@ import type { PagedRequest } from '@/types/api';
 import { portfoliosApi, type ImportPortfolioFormPayload } from '@/features/portfolios/api';
 import type {
   AssignPortfolioRequestDto,
+  BulkReassignAccountsRequestDto,
+  CreatePaymentPlanRequestDto,
   LogAccountActionRequestDto,
   MyPortfolioQueueParams,
+  RegisterAccountPaymentRequestDto,
 } from '@/features/portfolios/types';
 import { userKeys } from '@/features/users/hooks';
 import { teamKeys } from '@/features/teams/hooks';
@@ -22,6 +25,10 @@ export const portfolioKeys = {
   mySummary: () => [...portfolioKeys.all, 'my-summary'] as const,
   accountActions: (accountId: number) =>
     [...portfolioKeys.all, 'account', accountId, 'actions'] as const,
+  accountPaymentPlan: (accountId: number) =>
+    [...portfolioKeys.all, 'account', accountId, 'payment-plan'] as const,
+  accountPayments: (accountId: number) =>
+    [...portfolioKeys.all, 'account', accountId, 'payments'] as const,
   mappingTemplates: () => [...portfolioKeys.all, 'mapping-templates'] as const,
 };
 
@@ -147,6 +154,95 @@ export function useLogPortfolioAccountAction() {
       void queryClient.invalidateQueries({
         queryKey: portfolioKeys.accountActions(variables.accountId),
       });
+      void queryClient.invalidateQueries({ queryKey: portfolioKeys.all });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ['reports'] });
+    },
+  });
+}
+
+export function useBulkReassignAccounts() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: BulkReassignAccountsRequestDto) =>
+      portfoliosApi.bulkReassignAccounts(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: portfolioKeys.all });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.all });
+      void queryClient.invalidateQueries({ queryKey: userKeys.all });
+    },
+  });
+}
+
+export function useAccountPaymentPlan(accountId: number) {
+  return useQuery({
+    queryKey: portfolioKeys.accountPaymentPlan(accountId),
+    queryFn: ({ signal }) => portfoliosApi.getPaymentPlan(accountId, signal),
+    enabled: Number.isInteger(accountId) && accountId > 0,
+  });
+}
+
+export function useCreatePaymentPlan() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      accountId,
+      payload,
+    }: {
+      accountId: number;
+      payload: CreatePaymentPlanRequestDto;
+    }) => portfoliosApi.createPaymentPlan(accountId, payload),
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({
+        queryKey: portfolioKeys.accountPaymentPlan(variables.accountId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: portfolioKeys.accountActions(variables.accountId),
+      });
+      void queryClient.invalidateQueries({ queryKey: portfolioKeys.all });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.all });
+    },
+  });
+}
+
+export function useAccountPayments(accountId: number) {
+  return useQuery({
+    queryKey: portfolioKeys.accountPayments(accountId),
+    queryFn: ({ signal }) => portfoliosApi.getAccountPayments(accountId, signal),
+    enabled: Number.isInteger(accountId) && accountId > 0,
+  });
+}
+
+export function useRegisterAccountPayment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      accountId,
+      payload,
+    }: {
+      accountId: number;
+      payload: RegisterAccountPaymentRequestDto;
+    }) => portfoliosApi.registerAccountPayment(accountId, payload),
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({
+        queryKey: portfolioKeys.accountPayments(variables.accountId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: portfolioKeys.accountPaymentPlan(variables.accountId),
+      });
+      void queryClient.invalidateQueries({ queryKey: portfolioKeys.all });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ['reports'] });
+    },
+  });
+}
+
+export function useReverseAccountPayment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ paymentId, reason }: { paymentId: number; reason: string }) =>
+      portfoliosApi.reverseAccountPayment(paymentId, reason),
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: portfolioKeys.all });
       void queryClient.invalidateQueries({ queryKey: teamKeys.all });
       void queryClient.invalidateQueries({ queryKey: ['reports'] });

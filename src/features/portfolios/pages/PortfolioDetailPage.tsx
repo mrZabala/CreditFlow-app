@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, RefreshCw, Search, Split, UserCheck } from 'lucide-react';
+import { toast } from 'sonner';
 import { SecurityPolicies } from '@/config/permissions';
+import { isApiError } from '@/lib/errorNormalizer';
 import {
   PORTFOLIO_ACCOUNT_STATUS_OPTIONS,
   PORTFOLIO_COLLECTION_TYPE_LABELS,
@@ -24,9 +26,12 @@ import {
 } from '@/components/common/States';
 import { Input, Select } from '@/components/forms/FormFields';
 import { Pagination } from '@/components/tables/Pagination';
+import { Can } from '@/components/Can';
 import { RequirePermission } from '@/features/auth/components/RequirePermission';
 import { AssignPortfolioModal } from '@/features/portfolios/components/AssignPortfolioModal';
+import { useCollectorsList } from '@/features/users/hooks';
 import {
+  useBulkReassignAccounts,
   usePortfolioBatchAccounts,
   usePortfolioBatchDetail,
 } from '@/features/portfolios/hooks';
@@ -40,6 +45,8 @@ export function PortfolioDetailPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [assignOpen, setAssignOpen] = useState(false);
+  const [selectedAccountIds, setSelectedAccountIds] = useState<number[]>([]);
+  const [targetCollectorId, setTargetCollectorId] = useState<number>(0);
 
   const debouncedSearch = useDebounce(search, 300);
 
@@ -49,6 +56,32 @@ export function PortfolioDetailPage() {
     pageSize,
     search: debouncedSearch || undefined,
   });
+  const collectorsQuery = useCollectorsList(true);
+  const bulkReassignMutation = useBulkReassignAccounts();
+
+  const toggleSelectAccount = (accountId: number) => {
+    setSelectedAccountIds((prev) =>
+      prev.includes(accountId) ? prev.filter((item) => item !== accountId) : [...prev, accountId],
+    );
+  };
+
+  const handleBulkReassign = async () => {
+    if (selectedAccountIds.length === 0 || !targetCollectorId) {
+      toast.error('Selecciona al menos un caso y el gestor destino.');
+      return;
+    }
+    try {
+      const res = await bulkReassignMutation.mutateAsync({
+        accountIds: selectedAccountIds,
+        collectorId: targetCollectorId,
+      });
+      toast.success(`${res.reassignedCount} caso(s) asignado(s)/reasignado(s) correctamente.`);
+      setSelectedAccountIds([]);
+      setTargetCollectorId(0);
+    } catch (error) {
+      toast.error(isApiError(error) ? error.message : 'No se pudieron reasignar los casos.');
+    }
+  };
 
   const filteredAccounts = useMemo(() => {
     const items = accountsQuery.data?.items ?? [];
@@ -228,6 +261,44 @@ export function PortfolioDetailPage() {
         </div>
       </Card>
 
+      <Can permission={SecurityPolicies.CanManagePortfolios}>
+        {selectedAccountIds.length > 0 && (
+          <Card className="border-[#2583EB]/40 bg-[#EAF3FC]/50 dark:bg-[#2583EB]/10">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm font-semibold text-[#092B59] dark:text-white">
+                {selectedAccountIds.length} caso(s) seleccionado(s) para asignar o reasignar
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Select
+                  aria-label="Gestor destino"
+                  value={targetCollectorId}
+                  onChange={(e) => setTargetCollectorId(Number(e.target.value))}
+                  className="w-56"
+                >
+                  <option value={0}>Selecciona gestor destino...</option>
+                  {(collectorsQuery.data ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.fullName} (@{c.username})
+                    </option>
+                  ))}
+                </Select>
+                <Button
+                  size="sm"
+                  onClick={() => void handleBulkReassign()}
+                  isLoading={bulkReassignMutation.isPending}
+                  disabled={!targetCollectorId}
+                >
+                  Asignar / Reasignar
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setSelectedAccountIds([])}>
+                  Limpiar
+                </Button>
+              </div>
+            </div>
+          </Card>
+        )}
+      </Can>
+
       {accountsQuery.isLoading ? (
         <TableSkeleton rows={6} columns={5} />
       ) : accountsQuery.isError ? (
@@ -240,6 +311,22 @@ export function PortfolioDetailPage() {
             <table className="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
               <thead className="bg-slate-50/80 dark:bg-slate-950/60">
                 <tr>
+                  <th className="w-10 px-3 py-3 text-center">
+                    <input
+                      type="checkbox"
+                      aria-label="Seleccionar todos los casos visibles"
+                      checked={
+                        filteredAccounts.length > 0 &&
+                        filteredAccounts.every((a) => selectedAccountIds.includes(a.id))
+                      }
+                      onChange={(e) =>
+                        setSelectedAccountIds(
+                          e.target.checked ? filteredAccounts.map((a) => a.id) : [],
+                        )
+                      }
+                      className="h-4 w-4 rounded border-slate-300 text-[#092B59]"
+                    />
+                  </th>
                   <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-slate-500">
                     Deudor / Documento
                   </th>
@@ -260,6 +347,15 @@ export function PortfolioDetailPage() {
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filteredAccounts.map((acc) => (
                   <tr key={acc.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td className="px-3 py-3 text-center">
+                      <input
+                        type="checkbox"
+                        aria-label={`Seleccionar ${acc.debtorName}`}
+                        checked={selectedAccountIds.includes(acc.id)}
+                        onChange={() => toggleSelectAccount(acc.id)}
+                        className="h-4 w-4 rounded border-slate-300 text-[#092B59]"
+                      />
+                    </td>
                     <td className="px-4 py-3">
                       <p className="font-semibold text-slate-900 dark:text-white">
                         {acc.debtorName}

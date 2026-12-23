@@ -3,17 +3,22 @@ import type { PagedRequest, PagedResponse } from '@/types/api';
 import type {
   AssignPortfolioRequestDto,
   AssignPortfolioResponseDto,
+  BulkReassignAccountsRequestDto,
+  CreatePaymentPlanRequestDto,
   LogAccountActionRequestDto,
   MyPortfolioQueueDto,
   MyPortfolioQueueParams,
   MyPortfolioSummaryDto,
   PortfolioAccountActionDto,
   PortfolioAccountDto,
+  PortfolioAccountPaymentDto,
   PortfolioBatchDto,
   PortfolioColumnMapping,
   PortfolioCurrency,
   PortfolioMappingTemplateDto,
+  PortfolioPaymentPlanDto,
   PortfolioPreviewResponseDto,
+  RegisterAccountPaymentRequestDto,
 } from '@/features/portfolios/types';
 import type { PortfolioCollectionType } from '@/types/enums';
 
@@ -209,6 +214,80 @@ export const portfoliosApi = {
     const { data } = await apiClient.post<PortfolioAccountActionDto>(
       `/portfolios/accounts/${accountId}/actions`,
       payload,
+    );
+    return data;
+  },
+
+  reassignAccount: async (accountId: number, collectorId: number): Promise<PortfolioAccountDto> => {
+    const { data } = await apiClient.patch<PortfolioAccountDto>(
+      `/portfolios/accounts/${accountId}/reassign`,
+      { collectorId },
+    );
+    return data;
+  },
+
+  bulkReassignAccounts: async (
+    payload: BulkReassignAccountsRequestDto,
+  ): Promise<{ reassignedCount: number }> => {
+    const { data } = await apiClient.post<{ reassignedCount: number }>(
+      '/portfolios/accounts/reassign-bulk',
+      payload,
+    );
+    return data;
+  },
+
+  getPaymentPlan: async (
+    accountId: number,
+    signal?: AbortSignal,
+  ): Promise<PortfolioPaymentPlanDto | null> => {
+    const { data } = await apiClient.get<PortfolioPaymentPlanDto | null>(
+      `/portfolios/accounts/${accountId}/payment-plan`,
+      { signal },
+    );
+    return data || null;
+  },
+
+  createPaymentPlan: async (
+    accountId: number,
+    payload: CreatePaymentPlanRequestDto,
+  ): Promise<PortfolioPaymentPlanDto> => {
+    const { data } = await apiClient.post<PortfolioPaymentPlanDto>(
+      `/portfolios/accounts/${accountId}/payment-plan`,
+      payload,
+    );
+    return data;
+  },
+
+  getAccountPayments: async (
+    accountId: number,
+    signal?: AbortSignal,
+  ): Promise<PortfolioAccountPaymentDto[]> => {
+    const { data } = await apiClient.get<PortfolioAccountPaymentDto[]>(
+      `/portfolios/accounts/${accountId}/payments`,
+      { signal },
+    );
+    return data;
+  },
+
+  registerAccountPayment: async (
+    accountId: number,
+    payload: RegisterAccountPaymentRequestDto,
+  ): Promise<PortfolioAccountPaymentDto> => {
+    const { data } = await apiClient.post<PortfolioAccountPaymentDto>(
+      `/portfolios/accounts/${accountId}/payments`,
+      payload,
+    );
+    return data;
+  },
+
+  reverseAccountPayment: async (
+    paymentId: number,
+    reason: string,
+  ): Promise<PortfolioAccountPaymentDto> => {
+    const { data } = await apiClient.post<PortfolioAccountPaymentDto>(
+      `/portfolios/accounts/payments/${paymentId}/reverse`,
+      null,
+      { params: { reason } },
     );
     return data;
   },

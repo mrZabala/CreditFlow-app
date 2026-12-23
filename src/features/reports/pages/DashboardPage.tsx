@@ -235,14 +235,15 @@ function CollectorGoalDashboard() {
 
             <Card>
               <div className="flex items-center justify-between">
-                <p className="text-xs font-medium text-slate-500">Pendientes por Gestionar</p>
+                <p className="text-xs font-medium text-slate-500">En Proceso / Con Acuerdo</p>
                 <AlertTriangle className="h-4 w-4 text-[#F2A900]" />
               </div>
               <p className="mt-2.5 text-2xl font-bold tabular-nums text-amber-600 dark:text-amber-400">
-                {formatNumber(pendingClients)}
+                {formatNumber(summary?.inPaymentProcessCount ?? summary?.promiseToPayCount ?? 0)}
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                Promesas activas: <strong>{formatNumber(summary?.promiseToPayCount ?? 0)}</strong>
+                Pagados: <strong>{formatNumber(summary?.paidCount ?? 0)}</strong> · Pendientes:{' '}
+                <strong>{formatNumber(pendingClients)}</strong>
               </p>
             </Card>
 
@@ -255,11 +256,64 @@ function CollectorGoalDashboard() {
                 {formatNumber(summary?.actionsToday ?? 0)}
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                Promesas cumplidas:{' '}
-                <strong>{formatPercent(myPerf?.fulfillmentPercentage ?? 0, 1)}</strong>
+                Efectividad cartera:{' '}
+                <strong>
+                  {formatPercent(summary?.effectivenessRate ?? myPerf?.fulfillmentPercentage ?? 0, 1)}
+                </strong>
               </p>
             </Card>
           </div>
+
+          {/* Upcoming / Overdue Payment Plan Installment Alerts */}
+          {(summary?.upcomingPlanInstallments?.length ?? 0) > 0 && (
+            <Card>
+              <CardHeader
+                title={`Cuotas de Acuerdos por Vencer Hoy / Vencidas (${summary?.upcomingPlanInstallments?.length ?? 0})`}
+                description="Acceso directo al caso para dar seguimiento o registrar el abono"
+                action={
+                  <Link
+                    to="/my-portfolio"
+                    className="text-xs font-semibold text-[#2583EB] hover:underline"
+                  >
+                    Abrir Mi Cartera →
+                  </Link>
+                }
+              />
+              <div className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
+                {summary!.upcomingPlanInstallments!.map((alert) => (
+                  <div
+                    key={alert.installmentId}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3"
+                  >
+                    <div>
+                      <p className="font-semibold text-slate-900 dark:text-white">
+                        {alert.debtorName}{' '}
+                        <span className="font-mono text-xs font-normal text-slate-500">
+                          ({alert.externalAccountNumber})
+                        </span>
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        Cuota #{alert.installmentNumber} · Vence: {formatDate(alert.dueDate)} ·{' '}
+                        <strong className="text-slate-800 dark:text-slate-200">
+                          {formatCurrency(alert.remainingAmount, alert.currency)}
+                        </strong>
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge tone={alert.isOverdue ? 'danger' : 'warning'}>
+                        {alert.isOverdue ? 'Vencida' : 'Vence hoy'}
+                      </Badge>
+                      <Link to={`/my-portfolio?accountId=${alert.portfolioAccountId}`}>
+                        <Button size="sm" variant="outline">
+                          Gestionar / Pagar
+                        </Button>
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
         </>
       )}
 

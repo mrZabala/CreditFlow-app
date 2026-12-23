@@ -2,11 +2,32 @@ import type { PagedRequest } from '@/types/api';
 import type {
   CollectionChannel,
   CollectionOutcome,
+  InstallmentStatus,
+  PaymentMethod,
   PortfolioAccountStatus,
   PortfolioBatchStatus,
   PortfolioCollectionType,
   SplitStrategy,
 } from '@/types/enums';
+
+export enum PaymentPlanFrequency {
+  Weekly = 1,
+  Biweekly = 2,
+  Monthly = 3,
+}
+
+export enum PaymentPlanStatus {
+  Active = 1,
+  Completed = 2,
+  Defaulted = 3,
+  Cancelled = 4,
+}
+
+export const PAYMENT_PLAN_FREQUENCY_LABELS: Record<PaymentPlanFrequency, string> = {
+  [PaymentPlanFrequency.Weekly]: 'Semanal',
+  [PaymentPlanFrequency.Biweekly]: 'Quincenal',
+  [PaymentPlanFrequency.Monthly]: 'Mensual',
+};
 
 export type PortfolioCurrency = 'DOP' | 'USD' | 'EUR';
 
@@ -141,6 +162,8 @@ export interface PortfolioAccountDto {
   interestBalance: number;
   lateFeeBalance: number;
   totalDebt: number;
+  paidAmount?: number;
+  remainingBalance?: number;
   daysPastDue: number;
   status: PortfolioAccountStatus;
   assignedCollectorId?: number | null;
@@ -149,6 +172,9 @@ export interface PortfolioAccountDto {
   lastActionDate?: string | null;
   nextPromiseDate?: string | null;
   nextPromiseAmount?: number | null;
+  hasActivePaymentPlan?: boolean;
+  nextPlanDueDate?: string | null;
+  nextPlanInstallmentAmount?: number | null;
   notes?: string | null;
   extraData?: Record<string, string>;
 }
@@ -170,6 +196,8 @@ export interface AssignPortfolioRequestDto {
   collectorIds: number[];
   strategy: SplitStrategy;
   onlyUnassigned?: boolean;
+  maxAccountsToAssign?: number | null;
+  accountIds?: number[];
 }
 
 export interface AssignPortfolioResponseDto {
@@ -179,8 +207,86 @@ export interface AssignPortfolioResponseDto {
 }
 
 export interface ReassignAccountRequestDto {
-  newCollectorId: number;
-  reason?: string;
+  collectorId: number;
+}
+
+export interface BulkReassignAccountsRequestDto {
+  accountIds: number[];
+  collectorId: number;
+}
+
+export interface CreatePaymentPlanRequestDto {
+  agreedTotalAmount: number;
+  downPaymentAmount: number;
+  installmentsCount: number;
+  frequency: PaymentPlanFrequency;
+  firstDueDate: string;
+  notes?: string | null;
+}
+
+export interface PortfolioPaymentPlanInstallmentDto {
+  id: number;
+  installmentNumber: number;
+  dueDate: string;
+  scheduledAmount: number;
+  paidAmount: number;
+  remainingAmount: number;
+  paidDate?: string | null;
+  status: InstallmentStatus;
+}
+
+export interface PortfolioPaymentPlanDto {
+  id: number;
+  portfolioAccountId: number;
+  agreedTotalAmount: number;
+  downPaymentAmount: number;
+  installmentsCount: number;
+  frequency: PaymentPlanFrequency;
+  firstDueDate: string;
+  status: PaymentPlanStatus;
+  notes?: string | null;
+  creationDate: string;
+  createdBy: string;
+  installments: PortfolioPaymentPlanInstallmentDto[];
+}
+
+export interface RegisterAccountPaymentRequestDto {
+  amount: number;
+  paymentMethod: PaymentMethod;
+  paymentDate?: string | null;
+  referenceNumber?: string | null;
+  idempotencyKey?: string | null;
+  notes?: string | null;
+}
+
+export interface PortfolioAccountPaymentDto {
+  id: number;
+  portfolioAccountId: number;
+  paymentPlanId?: number | null;
+  receiptNumber: string;
+  paymentDate: string;
+  amount: number;
+  paymentMethod: PaymentMethod;
+  referenceNumber?: string | null;
+  notes?: string | null;
+  isReversed: boolean;
+  reversalReason?: string | null;
+  reversedAt?: string | null;
+  createdBy: string;
+}
+
+export interface UpcomingPlanInstallmentAlertDto {
+  installmentId: number;
+  paymentPlanId: number;
+  portfolioAccountId: number;
+  debtorName: string;
+  externalAccountNumber: string;
+  currency: string;
+  installmentNumber: number;
+  dueDate: string;
+  scheduledAmount: number;
+  remainingAmount: number;
+  isOverdue: boolean;
 }
 
 export interface LogAccountActionRequestDto {
@@ -199,10 +305,12 @@ export interface MyPortfolioSummaryDto {
   pendingCount: number;
   contactedCount: number;
   promiseToPayCount: number;
+  inPaymentProcessCount?: number;
   paidCount: number;
   overduePromisesCount?: number;
   promisesTodayCount?: number;
   uncontactedCount?: number;
+  effectivenessRate?: number;
   totalAssignedDebt: number;
   recoveredAmount: number;
   collectionGoalAmount?: number;
@@ -213,10 +321,13 @@ export interface MyPortfolioSummaryDto {
   teamName?: string | null;
   supervisorName?: string | null;
   actionsToday: number;
+  upcomingPlanInstallments?: UpcomingPlanInstallmentAlertDto[];
 }
 
 export type MyPortfolioQuickFilter =
   | ''
+  | 'managed'
+  | 'in_payment'
   | 'overdue_promises'
   | 'pending_today'
   | 'promises'

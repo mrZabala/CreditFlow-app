@@ -19,6 +19,10 @@ import { Button } from '@/components/common/Button';
 import { FormField, Input, Select, Textarea } from '@/components/forms/FormFields';
 import { Modal } from '@/components/modals/Modal';
 import {
+  AccountPaymentPlanTab,
+  AccountPaymentsTab,
+} from '@/features/portfolios/components/AccountCaseBillingTabs';
+import {
   useLogPortfolioAccountAction,
   usePortfolioAccountActions,
 } from '@/features/portfolios/hooks';
@@ -42,6 +46,7 @@ export function LogAccountActionModal({
   hasNext?: boolean;
 }) {
   const [serverError, setServerError] = useState<string | null>(null);
+  const [modalTab, setModalTab] = useState<'action' | 'payments' | 'plan'>('action');
   const advanceAfterSaveRef = useRef(false);
   const actionsQuery = usePortfolioAccountActions(open && account ? account.id : 0);
   const logMutation = useLogPortfolioAccountAction();
@@ -73,6 +78,7 @@ export function LogAccountActionModal({
   useEffect(() => {
     if (!open || !account) return;
     setServerError(null);
+    setModalTab('action');
     reset({
       channel: CollectionChannel.Call,
       outcome: CollectionOutcome.PromiseToPay,
@@ -153,39 +159,88 @@ export function LogAccountActionModal({
       }
       size="lg"
       footer={
-        <>
-          <Button variant="outline" onClick={onClose} disabled={logMutation.isPending}>
-            Cerrar
-          </Button>
-          <Button
-            type="submit"
-            form="log-account-action-form"
-            variant={hasNext && onSaveAndNext ? 'outline' : 'primary'}
-            onClick={() => {
-              advanceAfterSaveRef.current = false;
-            }}
-            isLoading={isSubmitting || logMutation.isPending}
-          >
-            Guardar
-          </Button>
-          {hasNext && onSaveAndNext && (
+        modalTab === 'action' ? (
+          <>
+            <Button variant="outline" onClick={onClose} disabled={logMutation.isPending}>
+              Cerrar
+            </Button>
             <Button
               type="submit"
               form="log-account-action-form"
+              variant={hasNext && onSaveAndNext ? 'outline' : 'primary'}
               onClick={() => {
-                advanceAfterSaveRef.current = true;
+                advanceAfterSaveRef.current = false;
               }}
               isLoading={isSubmitting || logMutation.isPending}
-              rightIcon={<ArrowRight className="h-4 w-4" />}
             >
-              Guardar y Siguiente
+              Guardar
             </Button>
-          )}
-        </>
+            {hasNext && onSaveAndNext && (
+              <Button
+                type="submit"
+                form="log-account-action-form"
+                onClick={() => {
+                  advanceAfterSaveRef.current = true;
+                }}
+                isLoading={isSubmitting || logMutation.isPending}
+                rightIcon={<ArrowRight className="h-4 w-4" />}
+              >
+                Guardar y Siguiente
+              </Button>
+            )}
+          </>
+        ) : (
+          <Button variant="outline" onClick={onClose}>
+            Cerrar
+          </Button>
+        )
       }
     >
       {account && (
         <div className="space-y-5">
+          {/* Case Workspace Tabs: Action / Payments / Payment Plan */}
+          <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2.5 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={() => setModalTab('action')}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                modalTab === 'action'
+                  ? 'bg-[#092B59] text-white dark:bg-[#2583EB]'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+              }`}
+            >
+              Gestión Rápida
+            </button>
+            <button
+              type="button"
+              onClick={() => setModalTab('payments')}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                modalTab === 'payments'
+                  ? 'bg-[#092B59] text-white dark:bg-[#2583EB]'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+              }`}
+            >
+              Pagos / Abonos
+            </button>
+            <button
+              type="button"
+              onClick={() => setModalTab('plan')}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                modalTab === 'plan'
+                  ? 'bg-[#092B59] text-white dark:bg-[#2583EB]'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+              }`}
+            >
+              Plan de Pago {account.hasActivePaymentPlan ? '· Activo' : ''}
+            </button>
+          </div>
+
+          {modalTab === 'payments' ? (
+            <AccountPaymentsTab account={account} />
+          ) : modalTab === 'plan' ? (
+            <AccountPaymentPlanTab account={account} />
+          ) : (
+            <>
           {/* Debtor contact quick card + 1-click Call / WhatsApp / Copy */}
           <div className="rounded-xl bg-slate-50 p-3.5 text-xs dark:bg-slate-950 space-y-3">
             <div className="grid gap-3 sm:grid-cols-3">
@@ -487,6 +542,8 @@ export function LogAccountActionModal({
               </div>
             )}
           </div>
+            </>
+          )}
         </div>
       )}
     </Modal>
