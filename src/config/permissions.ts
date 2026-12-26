@@ -2,6 +2,7 @@ export const AppRoles = {
   SuperAdmin: 'SuperAdmin',
   TenantAdmin: 'TenantAdmin',
   Admin: 'Admin', // Legacy alias mapped to TenantAdmin on backend
+  Supervisor: 'Supervisor',
   Analyst: 'Analyst',
   Collector: 'Collector',
 } as const;
@@ -12,6 +13,11 @@ const PLATFORM_AND_TENANT_ADMIN_ROLES: readonly AppRole[] = [
   AppRoles.SuperAdmin,
   AppRoles.TenantAdmin,
   AppRoles.Admin,
+];
+
+const ADMIN_AND_SUPERVISOR_ROLES: readonly AppRole[] = [
+  ...PLATFORM_AND_TENANT_ADMIN_ROLES,
+  AppRoles.Supervisor,
 ];
 
 const TENANT_ADMIN_ROLES: readonly AppRole[] = [AppRoles.TenantAdmin, AppRoles.Admin];
@@ -29,38 +35,52 @@ export const SecurityPolicies = {
   CanRegisterPayments: 'CanRegisterPayments',
   CanManageCollections: 'CanManageCollections',
   CanViewReports: 'CanViewReports',
+  CanApproveOperations: 'CanApproveOperations',
+  CanManageCardSales: 'CanManageCardSales',
+  CanExportReports: 'CanExportReports',
+  CanManageWfm: 'CanManageWfm',
 } as const;
 
 export type SecurityPolicy = (typeof SecurityPolicies)[keyof typeof SecurityPolicies];
 
 /**
  * Exact 1:1 mirror of CreditFlow .NET 10 multi-tenant authorization policies in Program.cs.
- * SuperAdmin manages SaaS tenants & platform administration, NOT tenant credit origination.
  */
 export const POLICY_ROLES: Record<SecurityPolicy, readonly AppRole[]> = {
   [SecurityPolicies.SuperAdminOnly]: [AppRoles.SuperAdmin],
   [SecurityPolicies.AdminOnly]: PLATFORM_AND_TENANT_ADMIN_ROLES,
   [SecurityPolicies.CanManageUsers]: PLATFORM_AND_TENANT_ADMIN_ROLES,
-  [SecurityPolicies.CanManageTeams]: PLATFORM_AND_TENANT_ADMIN_ROLES,
-  [SecurityPolicies.CanViewTeamPerformance]: [...PLATFORM_AND_TENANT_ADMIN_ROLES, AppRoles.Analyst],
-  [SecurityPolicies.CanManagePortfolios]: PLATFORM_AND_TENANT_ADMIN_ROLES,
-  [SecurityPolicies.CanViewAllPortfolios]: [...PLATFORM_AND_TENANT_ADMIN_ROLES, AppRoles.Analyst],
-  [SecurityPolicies.CanWorkAssignedPortfolio]: [
-    ...PLATFORM_AND_TENANT_ADMIN_ROLES,
-    AppRoles.Collector,
-  ],
-  [SecurityPolicies.CanManageCredits]: [...TENANT_ADMIN_ROLES, AppRoles.Analyst],
+  [SecurityPolicies.CanManageTeams]: ADMIN_AND_SUPERVISOR_ROLES,
+  [SecurityPolicies.CanViewTeamPerformance]: [...ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Analyst],
+  [SecurityPolicies.CanManagePortfolios]: ADMIN_AND_SUPERVISOR_ROLES,
+  [SecurityPolicies.CanViewAllPortfolios]: [...ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Analyst],
+  [SecurityPolicies.CanWorkAssignedPortfolio]: [...ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Collector],
+  [SecurityPolicies.CanManageCredits]: [...TENANT_ADMIN_ROLES, AppRoles.Supervisor, AppRoles.Analyst],
   [SecurityPolicies.CanRegisterPayments]: [
     ...TENANT_ADMIN_ROLES,
+    AppRoles.Supervisor,
     AppRoles.Analyst,
     AppRoles.Collector,
   ],
-  [SecurityPolicies.CanManageCollections]: [...TENANT_ADMIN_ROLES, AppRoles.Collector],
+  [SecurityPolicies.CanManageCollections]: [
+    ...TENANT_ADMIN_ROLES,
+    AppRoles.Supervisor,
+    AppRoles.Collector,
+  ],
   [SecurityPolicies.CanViewReports]: [
     ...TENANT_ADMIN_ROLES,
+    AppRoles.Supervisor,
     AppRoles.Analyst,
     AppRoles.Collector,
   ],
+  [SecurityPolicies.CanApproveOperations]: ADMIN_AND_SUPERVISOR_ROLES,
+  [SecurityPolicies.CanManageCardSales]: [
+    ...TENANT_ADMIN_ROLES,
+    AppRoles.Supervisor,
+    AppRoles.Collector,
+  ],
+  [SecurityPolicies.CanExportReports]: [...ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Analyst],
+  [SecurityPolicies.CanManageWfm]: ADMIN_AND_SUPERVISOR_ROLES,
 };
 
 export const ANALYST_MAX_LOAN_AMOUNT = 200_000;
@@ -92,7 +112,7 @@ export function getDefaultRouteForRole(subject: RoleSubject): string {
   const role = extractRole(subject);
   if (!role) return '/dashboard';
   if (role.toLowerCase() === AppRoles.SuperAdmin.toLowerCase()) return '/tenants';
-  if (role.toLowerCase() === AppRoles.Collector.toLowerCase()) return '/my-portfolio';
+  if (role.toLowerCase() === AppRoles.Collector.toLowerCase()) return '/my-day';
   return '/dashboard';
 }
 
@@ -104,10 +124,12 @@ export function formatRoleLabel(role: string | null | undefined): string {
     case AppRoles.TenantAdmin:
     case AppRoles.Admin:
       return 'Administrador';
+    case AppRoles.Supervisor:
+      return 'Supervisor';
     case AppRoles.Analyst:
       return 'Analista';
     case AppRoles.Collector:
-      return 'Gestor (Collector)';
+      return 'Agente';
     default:
       return role;
   }

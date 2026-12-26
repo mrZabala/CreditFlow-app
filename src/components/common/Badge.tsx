@@ -127,6 +127,8 @@ export function PortfolioAccountStatusBadge({ status }: { status: PortfolioAccou
     [PortfolioAccountStatus.Paid]: 'success',
     [PortfolioAccountStatus.Unreachable]: 'neutral',
     [PortfolioAccountStatus.LegalEscalation]: 'danger',
+    [PortfolioAccountStatus.Returned]: 'neutral',
+    [PortfolioAccountStatus.RefusedToPay]: 'danger',
   };
   return (
     <Badge tone={toneMap[status] ?? 'neutral'}>

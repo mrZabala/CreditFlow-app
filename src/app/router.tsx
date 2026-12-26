@@ -27,6 +27,9 @@ import { TeamsManagementPage } from '@/features/teams/pages/TeamsManagementPage'
 import { AttendanceManagementPage } from '@/features/attendance/pages/AttendanceManagementPage';
 import { TenantOnboardPage } from '@/features/tenants/pages/TenantOnboardPage';
 import { TenantsManagementPage } from '@/features/tenants/pages/TenantsManagementPage';
+import { MyDayPage } from '@/features/work-queue/pages/MyDayPage';
+import { CardSalesPipelinePage } from '@/features/card-sales/pages/CardSalesPipelinePage';
+import { AssignmentPage } from '@/features/assignment/pages/AssignmentPage';
 
 function RoleHomeRedirect() {
   const { user } = useAuth();
@@ -52,7 +55,15 @@ export function AppRoutes() {
         <Route index element={<RoleHomeRedirect />} />
         <Route path="/dashboard" element={<DashboardPage />} />
 
-        {/* Collector (Gestor) & Admin Work Queue */}
+        {/* Mi Día / Cola de Trabajo */}
+        <Route
+          path="/my-day"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanWorkAssignedPortfolio}>
+              <MyDayPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/my-portfolio"
           element={
@@ -61,8 +72,24 @@ export function AppRoutes() {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/card-sales"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanManageCardSales}>
+              <CardSalesPipelinePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/assignment"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanManagePortfolios}>
+              <AssignmentPage />
+            </ProtectedRoute>
+          }
+        />
 
-        {/* Portfolios Management (Admin full, Analyst read-only audit, Collector 403) */}
+        {/* Portfolios Management */}
         <Route
           path="/portfolios"
           element={
@@ -80,11 +107,11 @@ export function AppRoutes() {
           }
         />
 
-        {/* Credit Origination & Global Client Directory — Admin & Analyst ONLY (Collector 403) */}
+        {/* Clients 360° — accessible by Agents (isolated), Supervisors & Admins */}
         <Route
           path="/clients"
           element={
-            <ProtectedRoute requiredPermission={SecurityPolicies.CanManageCredits}>
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanWorkAssignedPortfolio}>
               <ClientsListPage />
             </ProtectedRoute>
           }
@@ -92,7 +119,7 @@ export function AppRoutes() {
         <Route
           path="/clients/:id"
           element={
-            <ProtectedRoute requiredPermission={SecurityPolicies.CanManageCredits}>
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanWorkAssignedPortfolio}>
               <ClientDetailPage />
             </ProtectedRoute>
           }
@@ -188,7 +215,7 @@ export function AppRoutes() {
         <Route
           path="/attendance"
           element={
-            <ProtectedRoute requiredPermission={SecurityPolicies.AdminOnly}>
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanManageWfm}>
               <AttendanceManagementPage />
             </ProtectedRoute>
           }

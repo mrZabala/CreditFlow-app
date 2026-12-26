@@ -4,23 +4,21 @@ import { clsx } from 'clsx';
 import {
   BarChart3,
   Bell,
-  Briefcase,
   Building2,
   CalendarClock,
   ChevronDown,
   Clock,
   CreditCard,
-  FileSpreadsheet,
   FolderKanban,
   LayoutDashboard,
   LogOut,
   Menu,
   Moon,
-  Package,
   PanelLeftClose,
   PanelLeftOpen,
   PhoneCall,
   Settings,
+  Shuffle,
   Sun,
   UserCog,
   User as UserIcon,
@@ -32,6 +30,7 @@ import { toast } from 'sonner';
 import { env } from '@/config/env';
 import {
   AppRoles,
+  formatRoleLabel,
   getDefaultRouteForRole,
   hasPermission,
   SecurityPolicies,
@@ -42,6 +41,8 @@ import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useOverduePromises } from '@/features/collections/hooks';
 import { useMyPortfolioSummary } from '@/features/portfolios/hooks';
+import { useUpdateLiveStatus } from '@/features/bpo/hooks';
+import { AGENT_LIVE_STATUS_LABELS, AgentLiveStatus } from '@/types/enums';
 import { CollectorAttendanceBar } from '@/features/attendance/components/CollectorAttendanceBar';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { Badge } from '@/components/common/Badge';
@@ -57,68 +58,55 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
+  // GENERAL
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, permission: null, section: 'core' },
   {
-    to: '/my-portfolio',
-    label: 'Mi Cartera',
-    icon: Briefcase,
+    to: '/my-day',
+    label: 'Mi Día / Cola',
+    icon: CalendarClock,
     permission: SecurityPolicies.CanWorkAssignedPortfolio,
-    hideForRoles: [AppRoles.TenantAdmin, AppRoles.Admin, AppRoles.SuperAdmin],
     section: 'core',
   },
+  // OPERACIONES
   {
     to: '/portfolios',
     label: 'Carteras y Data',
     icon: FolderKanban,
     permission: SecurityPolicies.CanViewAllPortfolios,
-    section: 'core',
+    section: 'operations',
   },
   {
     to: '/clients',
-    label: 'Clientes',
+    label: 'Clientes (Vista 360°)',
     icon: Users,
-    permission: SecurityPolicies.CanManageCredits,
-    section: 'core',
-  },
-  {
-    to: '/loan-products',
-    label: 'Productos',
-    icon: Package,
-    permission: SecurityPolicies.CanManageCredits,
-    section: 'core',
-  },
-  {
-    to: '/loans',
-    label: 'Préstamos',
-    icon: FileSpreadsheet,
-    permission: SecurityPolicies.CanManageCredits,
-    section: 'operations',
-  },
-  {
-    to: '/installments',
-    label: 'Cuotas en Mora',
-    icon: CalendarClock,
-    permission: SecurityPolicies.CanManageCredits,
-    section: 'operations',
-  },
-  {
-    to: '/payments',
-    label: 'Pagos',
-    icon: CreditCard,
-    permission: SecurityPolicies.CanRegisterPayments,
+    permission: SecurityPolicies.CanWorkAssignedPortfolio,
     section: 'operations',
   },
   {
     to: '/collections',
-    label: 'Cobranzas',
+    label: 'Gestión de Cobranza',
     icon: PhoneCall,
     permission: SecurityPolicies.CanManageCollections,
-    hideForRoles: [AppRoles.Collector],
     section: 'operations',
   },
   {
+    to: '/card-sales',
+    label: 'Venta de Tarjetas',
+    icon: CreditCard,
+    permission: SecurityPolicies.CanManageCardSales,
+    section: 'operations',
+  },
+  // GESTIÓN Y CONTROL
+  {
+    to: '/assignment',
+    label: 'Asignación y Campañas',
+    icon: Shuffle,
+    permission: SecurityPolicies.CanManagePortfolios,
+    section: 'admin',
+  },
+  {
     to: '/reports',
-    label: 'Reportes',
+    label: 'Reportes y KPIs',
     icon: BarChart3,
     permission: SecurityPolicies.CanViewReports,
     section: 'admin',
@@ -134,12 +122,12 @@ const NAV_ITEMS: NavItem[] = [
     to: '/attendance',
     label: 'Asistencia (WFM)',
     icon: Clock,
-    permission: SecurityPolicies.AdminOnly,
+    permission: SecurityPolicies.CanManageWfm,
     section: 'admin',
   },
   {
     to: '/users',
-    label: 'Usuarios',
+    label: 'Usuarios y Roles',
     icon: UserCog,
     permission: SecurityPolicies.CanManageUsers,
     section: 'admin',
@@ -169,8 +157,10 @@ export function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [liveStatus, setLiveStatus] = useState<AgentLiveStatus>(AgentLiveStatus.Available);
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const notifMenuRef = useRef<HTMLDivElement>(null);
+  const updateLiveStatus = useUpdateLiveStatus();
 
   const canWorkPortfolio = hasPermission(user, SecurityPolicies.CanWorkAssignedPortfolio);
   const canManageCollections = hasPermission(user, SecurityPolicies.CanManageCollections);
@@ -294,7 +284,7 @@ export function AppLayout() {
         <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-2">
           {renderNavSection('General', 'core')}
           {renderNavSection('Operaciones', 'operations')}
-          {renderNavSection('Gestión', 'admin')}
+          {renderNavSection('Gestión y Control', 'admin')}
         </nav>
 
         <div className="hidden border-t border-slate-200 p-3 lg:block dark:border-slate-800">
@@ -334,6 +324,26 @@ export function AppLayout() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            {canWorkPortfolio && (
+              <select
+                aria-label="Estado operativo en tiempo real"
+                value={liveStatus}
+                onChange={(e) => {
+                  const next = Number(e.target.value) as AgentLiveStatus;
+                  setLiveStatus(next);
+                  updateLiveStatus.mutate(next, {
+                    onSuccess: () => toast.success(`Estado cambiado a ${AGENT_LIVE_STATUS_LABELS[next]}`),
+                    onError: () => toast.error('No se pudo actualizar tu estado en vivo.'),
+                  });
+                }}
+                className="hidden sm:block rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-emerald-400 cursor-pointer"
+              >
+                <option value={AgentLiveStatus.Available}>{AGENT_LIVE_STATUS_LABELS[AgentLiveStatus.Available]}</option>
+                <option value={AgentLiveStatus.InManagement}>{AGENT_LIVE_STATUS_LABELS[AgentLiveStatus.InManagement]}</option>
+                <option value={AgentLiveStatus.OnBreak}>{AGENT_LIVE_STATUS_LABELS[AgentLiveStatus.OnBreak]}</option>
+                <option value={AgentLiveStatus.Offline}>{AGENT_LIVE_STATUS_LABELS[AgentLiveStatus.Offline]}</option>
+              </select>
+            )}
             {/* Compact Actionable Notification Drawer / Popover */}
             <div className="relative" ref={notifMenuRef}>
               <button
@@ -434,7 +444,9 @@ export function AppLayout() {
                   <p className="max-w-[140px] truncate text-xs font-semibold text-slate-900 dark:text-white">
                     {user?.fullName}
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">{user?.role}</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {formatRoleLabel(user?.role)}
+                  </p>
                 </div>
                 <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
               </button>
@@ -483,7 +495,7 @@ export function AppLayout() {
 
         <CollectorAttendanceBar />
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <div className="mb-4 sm:hidden">
             <Breadcrumbs />
           </div>

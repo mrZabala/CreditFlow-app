@@ -1,267 +1,149 @@
-import { BarChart3, Download, RefreshCw } from 'lucide-react';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import { hasPermission, SecurityPolicies } from '@/config/permissions';
-import { formatCurrency, formatNumber, formatPercent } from '@/utils/formatters';
-import { Button } from '@/components/common/Button';
-import { Card, CardHeader } from '@/components/common/Card';
-import {
-  CardSkeleton,
-  EmptyState,
-  ErrorState,
-  PageHeader,
-  TableSkeleton,
-} from '@/components/common/States';
-import { useAuth } from '@/features/auth/AuthContext';
-import {
-  useAgingReport,
-  useCollectorPerformance,
-  usePortfolioSummary,
-} from '@/features/reports/hooks';
-
-function exportCsv(filename: string, headers: string[], rows: (string | number)[][]) {
-  const escapeCell = (val: string | number) => `"${String(val).replace(/"/g, '""')}"`;
-  const csv = [headers.map(escapeCell).join(','), ...rows.map((r) => r.map(escapeCell).join(','))].join(
-    '\n',
-  );
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
-}
+import { BarChart3, CheckCircle2, CreditCard, PhoneCall, Trophy } from 'lucide-react';
+import { useBpoKpis } from '@/features/bpo/hooks';
+import { AGENT_SPECIALTY_LABELS } from '@/types/enums';
+import { formatCurrency } from '@/utils/formatters';
 
 export function ReportsPage() {
-  const { user } = useAuth();
-  const canViewCreditReports = hasPermission(user?.role, SecurityPolicies.CanManageCredits);
+  const { data, isLoading } = useBpoKpis(true);
 
-  const summaryQuery = usePortfolioSummary(canViewCreditReports);
-  const agingQuery = useAgingReport(canViewCreditReports);
-  const collectorQuery = useCollectorPerformance(true);
-
-  const handleRefresh = () => {
-    if (canViewCreditReports) {
-      void summaryQuery.refetch();
-      void agingQuery.refetch();
-    }
-    void collectorQuery.refetch();
-  };
+  if (isLoading) {
+    return <div className="p-8 text-center text-sm text-slate-400">Cargando reportes y KPIs BPO...</div>;
+  }
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Reportes Financieros y Operativos"
-        description="Indicadores de cartera, antigüedad de mora y desempeño de cobradores desde /api/reports."
-        actions={
-          <Button
-            variant="outline"
-            onClick={handleRefresh}
-            isLoading={summaryQuery.isFetching || agingQuery.isFetching || collectorQuery.isFetching}
-            leftIcon={<RefreshCw className="h-4 w-4" />}
-          >
-            Actualizar
-          </Button>
-        }
-      />
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Reportes y KPIs BPO</h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          Recuperación real (solo pagos conciliados) por tramo de mora, tasa de contacto, promesas y conversión de tarjetas.
+        </p>
+      </div>
 
-      {canViewCreditReports && (
-        <>
-          {summaryQuery.isLoading ? (
-            <CardSkeleton count={4} />
-          ) : summaryQuery.isError ? (
-            <ErrorState error={summaryQuery.error} onRetry={() => void summaryQuery.refetch()} />
-          ) : summaryQuery.data ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Card>
-                <p className="text-xs text-slate-500">Capital Colocado</p>
-                <p className="mt-2 text-2xl font-bold tabular-nums">
-                  {formatCurrency(summaryQuery.data.totalCapitalPlaced)}
-                </p>
-              </Card>
-              <Card>
-                <p className="text-xs text-slate-500">Cartera Vigente</p>
-                <p className="mt-2 text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
-                  {formatCurrency(summaryQuery.data.currentOutstandingBalance)}
-                </p>
-              </Card>
-              <Card>
-                <p className="text-xs text-slate-500">Total Vencido</p>
-                <p className="mt-2 text-2xl font-bold tabular-nums text-rose-600 dark:text-rose-400">
-                  {formatCurrency(summaryQuery.data.totalOverdue)}
-                </p>
-              </Card>
-              <Card>
-                <p className="text-xs text-slate-500">Total Recaudado</p>
-                <p className="mt-2 text-2xl font-bold tabular-nums">
-                  {formatCurrency(summaryQuery.data.totalCollected)}
-                </p>
-              </Card>
-            </div>
-          ) : null}
-
-          <Card>
-            <CardHeader
-              title="Reporte de Antigüedad de Mora (Aging)"
-              description="Saldo pendiente agrupado por días de vencimiento (GET /api/reports/aging)"
-              action={
-                agingQuery.data && agingQuery.data.length > 0 ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    leftIcon={<Download className="h-3.5 w-3.5" />}
-                    onClick={() =>
-                      exportCsv(
-                        'creditflow-aging.csv',
-                        ['Tramo', 'Saldo', 'Cuotas/Préstamos'],
-                        agingQuery.data.map((b) => [b.bucket, b.balance, b.loanCount]),
-                      )
-                    }
-                  >
-                    Exportar CSV
-                  </Button>
-                ) : undefined
-              }
-            />
-            {agingQuery.isLoading ? (
-              <TableSkeleton rows={5} columns={3} />
-            ) : agingQuery.isError ? (
-              <ErrorState error={agingQuery.error} onRetry={() => void agingQuery.refetch()} />
-            ) : (agingQuery.data?.length ?? 0) === 0 ? (
-              <EmptyState icon={<BarChart3 className="h-6 w-6" />} title="Sin datos de mora" />
-            ) : (
-              <div className="grid gap-6 lg:grid-cols-12">
-                <div className="h-64 lg:col-span-7">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={agingQuery.data}>
-                      <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
-                      <XAxis dataKey="bucket" tick={{ fontSize: 12 }} />
-                      <YAxis tick={{ fontSize: 12 }} />
-                      <Tooltip formatter={(val) => formatCurrency(Number(val))} />
-                      <Bar dataKey="balance" name="Saldo" fill="#2583EB" radius={[8, 8, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-                <div className="overflow-x-auto lg:col-span-5">
-                  <table className="min-w-full divide-y divide-slate-200 text-sm tabular-nums dark:divide-slate-800">
-                    <thead>
-                      <tr>
-                        <th className="py-2 text-left text-xs font-semibold text-slate-500">Tramo</th>
-                        <th className="py-2 text-right text-xs font-semibold text-slate-500">
-                          Cuotas
-                        </th>
-                        <th className="py-2 text-right text-xs font-semibold text-slate-500">
-                          Saldo
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {(agingQuery.data ?? []).map((row) => (
-                        <tr key={row.bucket}>
-                          <td className="py-2.5 font-medium">{row.bucket}</td>
-                          <td className="py-2.5 text-right">{formatNumber(row.loanCount)}</td>
-                          <td className="py-2.5 text-right font-semibold">
-                            {formatCurrency(row.balance)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-          </Card>
-        </>
-      )}
-
-      {/* Collector Performance (Available to Admin, Analyst, Collector) */}
-      <Card>
-        <CardHeader
-          title="Desempeño de Cobradores"
-          description="Gestiones realizadas, promesas de pago y tasa de cumplimiento (GET /api/reports/collector-performance)"
-          action={
-            collectorQuery.data && collectorQuery.data.length > 0 ? (
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<Download className="h-3.5 w-3.5" />}
-                onClick={() =>
-                  exportCsv(
-                    'creditflow-collector-performance.csv',
-                    ['Cobrador', 'Gestiones', 'Promesas', 'Cumplidas', '% Cumplimiento'],
-                    collectorQuery.data.map((c) => [
-                      c.collector,
-                      c.actions,
-                      c.promisesToPay,
-                      c.fulfilledPromises,
-                      c.fulfillmentPercentage,
-                    ]),
-                  )
-                }
-              >
-                Exportar CSV
-              </Button>
-            ) : undefined
-          }
-        />
-
-        {collectorQuery.isLoading ? (
-          <TableSkeleton rows={4} columns={5} />
-        ) : collectorQuery.isError ? (
-          <ErrorState error={collectorQuery.error} onRetry={() => void collectorQuery.refetch()} />
-        ) : (collectorQuery.data?.length ?? 0) === 0 ? (
-          <EmptyState
-            icon={<BarChart3 className="h-6 w-6" />}
-            title="Sin registros de desempeño"
-            description="Registra gestiones de cobranza para visualizar métricas por cobrador."
-          />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-sm tabular-nums dark:divide-slate-800">
-              <thead className="bg-slate-50/80 dark:bg-slate-950/60">
-                <tr>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-slate-500">
-                    Cobrador
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase text-slate-500">
-                    Gestiones
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase text-slate-500">
-                    Promesas
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase text-slate-500">
-                    Cumplidas
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase text-slate-500">
-                    % Cumplimiento
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {(collectorQuery.data ?? []).map((row) => (
-                  <tr key={row.collector} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td className="px-4 py-3 font-semibold">{row.collector}</td>
-                    <td className="px-4 py-3 text-right">{formatNumber(row.actions)}</td>
-                    <td className="px-4 py-3 text-right">{formatNumber(row.promisesToPay)}</td>
-                    <td className="px-4 py-3 text-right">{formatNumber(row.fulfilledPromises)}</td>
-                    <td className="px-4 py-3 text-right font-semibold text-emerald-600 dark:text-emerald-400">
-                      {formatPercent(row.fulfillmentPercentage)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+          <div className="flex items-center justify-between text-xs text-slate-400">
+            <span>Recuperación Real Conciliada</span>
+            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
           </div>
-        )}
-      </Card>
+          <p className="mt-2 text-2xl font-bold text-white">
+            {formatCurrency(data?.totalReconciledRecovery ?? 0)}
+          </p>
+          <p className="mt-1 text-xs text-amber-400">
+            Reportado sin conciliar: {formatCurrency(data?.totalReportedPending ?? 0)}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+          <div className="flex items-center justify-between text-xs text-slate-400">
+            <span>Tasa de Contacto Efectivo</span>
+            <PhoneCall className="h-4 w-4 text-sky-400" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-white">{data?.contactRate ?? 0}%</p>
+          <p className="mt-1 text-xs text-slate-400">
+            Cumplimiento promesas: {data?.promiseFulfillmentRate ?? 0}%
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+          <div className="flex items-center justify-between text-xs text-slate-400">
+            <span>Conversión Tarjetas</span>
+            <CreditCard className="h-4 w-4 text-[#2583EB]" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-white">{data?.cardConversionRate ?? 0}%</p>
+          <p className="mt-1 text-xs text-emerald-400">
+            {data?.cardsActivated ?? 0} activadas de {data?.totalCardLeads ?? 0} leads
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+          <div className="flex items-center justify-between text-xs text-slate-400">
+            <span>Agentes en Ranking</span>
+            <Trophy className="h-4 w-4 text-amber-400" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-white">{data?.agentRanking.length ?? 0}</p>
+          <p className="mt-1 text-xs text-slate-400">Ordenados por recuperación real</p>
+        </div>
+      </div>
+
+      {/* Recovery by Delinquency Bucket */}
+      <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
+        <h2 className="flex items-center gap-2 text-base font-bold text-white">
+          <BarChart3 className="h-4 w-4 text-[#2583EB]" /> Recuperación por Tramo de Mora
+        </h2>
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-slate-800 text-sm">
+            <thead className="bg-slate-800/60">
+              <tr>
+                <th className="px-4 py-2.5 text-left">Tramo</th>
+                <th className="px-4 py-2.5 text-right">Cuentas</th>
+                <th className="px-4 py-2.5 text-right">Deuda Total</th>
+                <th className="px-4 py-2.5 text-right">Recuperado Conciliado</th>
+                <th className="px-4 py-2.5 text-right">% Recuperación</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800">
+              {(data?.recoveryByBucket ?? []).map((b) => (
+                <tr key={b.bucket}>
+                  <td className="px-4 py-2.5 font-semibold text-white">{b.bucket}</td>
+                  <td className="px-4 py-2.5 text-right">{b.accountsCount}</td>
+                  <td className="px-4 py-2.5 text-right">{formatCurrency(b.totalDebt)}</td>
+                  <td className="px-4 py-2.5 text-right font-semibold text-emerald-400">
+                    {formatCurrency(b.reconciledRecovered)}
+                  </td>
+                  <td className="px-4 py-2.5 text-right font-bold text-sky-400">{b.recoveryRate}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Agent Ranking */}
+      <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
+        <h2 className="flex items-center gap-2 text-base font-bold text-white">
+          <Trophy className="h-4 w-4 text-amber-400" /> Ranking de Agentes
+        </h2>
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-slate-800 text-sm">
+            <thead className="bg-slate-800/60">
+              <tr>
+                <th className="px-4 py-2.5 text-left">Agente</th>
+                <th className="px-4 py-2.5 text-left">Especialidad</th>
+                <th className="px-4 py-2.5 text-right">Gestiones</th>
+                <th className="px-4 py-2.5 text-right">Tasa Contacto</th>
+                <th className="px-4 py-2.5 text-right">Conciliado</th>
+                <th className="px-4 py-2.5 text-right">Tarjetas Act.</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800">
+              {(data?.agentRanking ?? []).map((ag) => (
+                <tr key={ag.agentId}>
+                  <td className="px-4 py-2.5 font-semibold text-white">{ag.agentName}</td>
+                  <td className="px-4 py-2.5 text-xs text-slate-400">
+                    {AGENT_SPECIALTY_LABELS[ag.specialty]}
+                  </td>
+                  <td className="px-4 py-2.5 text-right">{ag.totalActions}</td>
+                  <td className="px-4 py-2.5 text-right">{ag.contactRate}%</td>
+                  <td className="px-4 py-2.5 text-right font-semibold text-emerald-400">
+                    {formatCurrency(ag.reconciledRecovered)}
+                  </td>
+                  <td className="px-4 py-2.5 text-right font-semibold text-blue-400">
+                    {ag.cardsActivated} ({ag.cardConversionRate}%)
+                  </td>
+                </tr>
+              ))}
+              {(data?.agentRanking.length ?? 0) === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
+                    Sin datos de agentes en el período.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 }

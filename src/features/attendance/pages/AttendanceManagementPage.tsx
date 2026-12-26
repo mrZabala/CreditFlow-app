@@ -30,6 +30,8 @@ import {
   BREAK_TYPE_LABELS,
   type AgentScheduleDto,
 } from '@/features/attendance/types';
+import { useLiveTeamBoard } from '@/features/bpo/hooks';
+import { AGENT_LIVE_STATUS_LABELS, AGENT_SPECIALTY_LABELS, AgentLiveStatus } from '@/types/enums';
 
 function formatElapsed(startedAtIso: string, nowMs: number): string {
   const sec = Math.max(0, Math.floor((nowMs - new Date(startedAtIso).getTime()) / 1000));
@@ -45,6 +47,7 @@ export function AttendanceManagementPage() {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const liveQuery = useLiveAttendanceMonitor(tab === 'live');
+  const liveBoardQuery = useLiveTeamBoard(tab === 'live');
   const summaryQuery = useAttendanceSummary(period, tab === 'summary');
   const schedulesQuery = useAttendanceSchedules(tab === 'schedules' || tab === 'notices');
 
@@ -185,7 +188,48 @@ export function AttendanceManagementPage() {
 
       {/* 1. LIVE MONITOR */}
       {tab === 'live' && (
-        <div className="space-y-4">
+        <div className="space-y-6">
+          {/* Tablero de Estados Operativos en Tiempo Real */}
+          {(liveBoardQuery.data?.length ?? 0) > 0 && (
+            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold text-white">
+                  Estados Operativos en Vivo ({liveBoardQuery.data?.length ?? 0} usuarios)
+                </h2>
+                <span className="text-[11px] text-slate-400">Actualización automática cada 30s</span>
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                {(liveBoardQuery.data ?? []).map((member) => (
+                  <div
+                    key={member.userId}
+                    className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 px-3 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-white">{member.fullName}</p>
+                      <p className="text-[11px] text-slate-400">
+                        {AGENT_SPECIALTY_LABELS[member.specialty]}
+                        {member.teamName ? ` · ${member.teamName}` : ''}
+                      </p>
+                    </div>
+                    <Badge
+                      tone={
+                        member.liveStatus === AgentLiveStatus.Available
+                          ? 'success'
+                          : member.liveStatus === AgentLiveStatus.InManagement
+                            ? 'info'
+                            : member.liveStatus === AgentLiveStatus.OnBreak
+                              ? 'warning'
+                              : 'neutral'
+                      }
+                    >
+                      {AGENT_LIVE_STATUS_LABELS[member.liveStatus]}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {liveQuery.isLoading ? (
             <TableSkeleton rows={4} columns={4} />
           ) : liveAgents.length === 0 ? (

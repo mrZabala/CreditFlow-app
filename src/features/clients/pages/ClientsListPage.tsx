@@ -1,350 +1,178 @@
-import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  ArrowDownAZ,
-  ArrowUpAZ,
-  Eye,
-  Pencil,
-  Plus,
-  Search,
-  Trash2,
-  UserSearch,
-  Users,
-} from 'lucide-react';
-import { toast } from 'sonner';
-import { SecurityPolicies } from '@/config/permissions';
-import { isApiError } from '@/lib/errorNormalizer';
-import { RISK_LEVEL_OPTIONS, RiskLevel } from '@/types/enums';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { CreditCard, Search, Sparkles, User } from 'lucide-react';
+import { useClients360Paged } from '@/features/bpo/hooks';
 import { formatCurrency } from '@/utils/formatters';
-import { useDebounce } from '@/hooks/useDebounce';
-import { Badge, RiskLevelBadge } from '@/components/common/Badge';
-import { Button } from '@/components/common/Button';
-import { Card } from '@/components/common/Card';
-import { EmptyState, ErrorState, PageHeader, TableSkeleton } from '@/components/common/States';
-import { Input, Select } from '@/components/forms/FormFields';
-import { ConfirmDialog } from '@/components/modals/Modal';
-import { Pagination } from '@/components/tables/Pagination';
-import { RequirePermission } from '@/features/auth/components/RequirePermission';
-import { clientsApi } from '@/features/clients/api';
-import { ClientFormModal } from '@/features/clients/components/ClientFormModal';
-import { useClientsPaged, useDeleteClient } from '@/features/clients/hooks';
-import type { ClientDto } from '@/features/clients/types';
 
 export function ClientsListPage() {
-  const navigate = useNavigate();
-  const [pageNumber, setPageNumber] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState('');
-  const [sortDescending, setSortDescending] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
-  const [riskFilter, setRiskFilter] = useState<string>('all');
-  const [docLookup, setDocLookup] = useState('');
-  const [docSearching, setDocSearching] = useState(false);
+  const [onlyPreapproved, setOnlyPreapproved] = useState(false);
+  const [page, setPage] = useState(1);
 
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingClient, setEditingClient] = useState<ClientDto | null>(null);
-  const [deletingClient, setDeletingClient] = useState<ClientDto | null>(null);
-
-  const debouncedSearch = useDebounce(search, 300);
-
-  const query = useClientsPaged({
-    pageNumber,
-    pageSize,
-    search: debouncedSearch || undefined,
-    sortBy: 'fullName',
-    sortDescending,
+  const { data, isLoading } = useClients360Paged({
+    pageNumber: page,
+    pageSize: 20,
+    search: search || undefined,
+    onlyPreapproved: onlyPreapproved || undefined,
   });
 
-  const deleteMutation = useDeleteClient();
-
-  const filteredItems = useMemo(() => {
-    const items = query.data?.items ?? [];
-    return items.filter((client) => {
-      if (statusFilter === 'active' && !client.active) return false;
-      if (statusFilter === 'inactive' && client.active) return false;
-      if (riskFilter !== 'all' && client.riskLevel !== Number(riskFilter)) return false;
-      return true;
-    });
-  }, [query.data?.items, statusFilter, riskFilter]);
-
-  const handleOpenCreate = () => {
-    setEditingClient(null);
-    setFormOpen(true);
-  };
-
-  const handleOpenEdit = (client: ClientDto) => {
-    setEditingClient(client);
-    setFormOpen(true);
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!deletingClient) return;
-    try {
-      await deleteMutation.mutateAsync(deletingClient.id);
-      toast.success(`Cliente "${deletingClient.fullName}" eliminado.`);
-      setDeletingClient(null);
-    } catch (error) {
-      toast.error(isApiError(error) ? error.message : 'No se pudo eliminar el cliente.');
-    }
-  };
-
-  const handleDocumentLookup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!docLookup.trim()) return;
-    setDocSearching(true);
-    try {
-      const found = await clientsApi.getByDocument(docLookup);
-      navigate(`/clients/${found.id}`);
-    } catch (error) {
-      toast.error(isApiError(error) ? error.message : 'No se encontró un cliente con ese documento.');
-    } finally {
-      setDocSearching(false);
-    }
-  };
+  const items = data?.items ?? [];
+  const totalPages = Math.max(1, Math.ceil((data?.totalCount ?? 0) / 20));
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Clientes"
-        description="Directorio de cartera de clientes, límites crediticios y niveles de riesgo."
-        actions={
-          <RequirePermission permission={SecurityPolicies.CanManageCredits}>
-            <Button onClick={handleOpenCreate} leftIcon={<Plus className="h-4 w-4" />}>
-              Nuevo cliente
-            </Button>
-          </RequirePermission>
-        }
-      />
-
-      {/* Filter bar */}
-      <Card>
-        <div className="grid gap-3 md:grid-cols-12">
-          <div className="relative md:col-span-4">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <Input
-              aria-label="Buscar clientes"
-              placeholder="Buscar por nombre, documento o correo..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPageNumber(1);
-              }}
-              className="pl-9"
-            />
-          </div>
-
-          <div className="md:col-span-2">
-            <Select
-              aria-label="Filtrar por estado"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
-            >
-              <option value="all">Todos los estados</option>
-              <option value="active">Activos</option>
-              <option value="inactive">Inactivos</option>
-            </Select>
-          </div>
-
-          <div className="md:col-span-2">
-            <Select
-              aria-label="Filtrar por nivel de riesgo"
-              value={riskFilter}
-              onChange={(e) => setRiskFilter(e.target.value)}
-            >
-              <option value="all">Todo riesgo</option>
-              {RISK_LEVEL_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </Select>
-          </div>
-
-          <div className="md:col-span-1">
-            <Button
-              variant="outline"
-              className="w-full"
-              title="Cambiar orden por nombre"
-              onClick={() => setSortDescending((v) => !v)}
-            >
-              {sortDescending ? <ArrowUpAZ className="h-4 w-4" /> : <ArrowDownAZ className="h-4 w-4" />}
-            </Button>
-          </div>
-
-          <form onSubmit={handleDocumentLookup} className="flex gap-2 md:col-span-3">
-            <Input
-              aria-label="Buscar exacto por documento"
-              placeholder="Consulta exacta por cédula..."
-              value={docLookup}
-              onChange={(e) => setDocLookup(e.target.value)}
-            />
-            <Button
-              type="submit"
-              variant="secondary"
-              size="md"
-              isLoading={docSearching}
-              title="Buscar por documento exacto"
-            >
-              <UserSearch className="h-4 w-4" />
-            </Button>
-          </form>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+            Clientes (Vista 360°)
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Directorio bancario con aislamiento estricto por agente, cuentas en mora y ofertas preaprobadas.
+          </p>
         </div>
-      </Card>
+      </div>
 
-      {/* Content */}
-      {query.isLoading ? (
-        <TableSkeleton rows={6} columns={6} />
-      ) : query.isError ? (
-        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-      ) : filteredItems.length === 0 ? (
-        <EmptyState
-          icon={<Users className="h-6 w-6" />}
-          title="No se encontraron clientes"
-          description="Ajusta los filtros de búsqueda o registra un nuevo cliente en el sistema."
-          action={
-            <RequirePermission permission={SecurityPolicies.CanManageCredits}>
-              <Button onClick={handleOpenCreate} leftIcon={<Plus className="h-4 w-4" />}>
-                Crear cliente
-              </Button>
-            </RequirePermission>
-          }
-        />
-      ) : (
-        <Card padding={false} className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
-              <thead className="bg-slate-50/80 dark:bg-slate-950/60">
-                <tr>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Cliente
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Documento
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Contacto
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Límite Crédito
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Riesgo / Estado
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Acciones
-                  </th>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[240px]">
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Buscar por nombre, cédula, teléfono o correo..."
+            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm dark:border-slate-800 dark:bg-slate-900"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setOnlyPreapproved((v) => !v);
+            setPage(1);
+          }}
+          className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold cursor-pointer ${
+            onlyPreapproved
+              ? 'border-emerald-500 bg-emerald-500/15 text-emerald-400'
+              : 'border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+          }`}
+        >
+          <Sparkles className="h-4 w-4" />
+          Solo con Tarjeta Preaprobada
+        </button>
+      </div>
+
+      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <table className="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
+          <thead className="bg-slate-50 dark:bg-slate-800/60">
+            <tr>
+              <th className="px-4 py-3 text-left font-semibold">Cliente</th>
+              <th className="px-4 py-3 text-left font-semibold">Contacto</th>
+              <th className="px-4 py-3 text-left font-semibold">Deuda Pendiente</th>
+              <th className="px-4 py-3 text-left font-semibold">Mora Máx.</th>
+              <th className="px-4 py-3 text-left font-semibold">Cross-Selling</th>
+              <th className="px-4 py-3 text-right font-semibold">Acción</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+            {isLoading ? (
+              <tr>
+                <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                  Cargando clientes...
+                </td>
+              </tr>
+            ) : items.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                  No se encontraron clientes asignados con esos filtros.
+                </td>
+              </tr>
+            ) : (
+              items.map((client) => (
+                <tr key={client.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2583EB]/15 text-[#2583EB]">
+                        <User className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <p className="font-semibold text-slate-900 dark:text-white">{client.fullName}</p>
+                        <p className="text-xs text-slate-500">{client.documentNumber}</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-xs">
+                    <p>{client.phone}</p>
+                    <p className="text-slate-500">{client.email}</p>
+                  </td>
+                  <td className="px-4 py-3 font-semibold">
+                    {formatCurrency(client.totalRemainingDebt)}
+                    <p className="text-[11px] font-normal text-slate-500">
+                      {client.activeAccountsCount} cuenta(s) activa(s)
+                    </p>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                        client.maxDaysPastDue >= 90
+                          ? 'bg-rose-500/15 text-rose-400'
+                          : client.maxDaysPastDue >= 30
+                            ? 'bg-amber-500/15 text-amber-400'
+                            : 'bg-emerald-500/15 text-emerald-400'
+                      }`}
+                    >
+                      {client.maxDaysPastDue} días
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    {client.hasPreapprovedCard ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-400">
+                        <CreditCard className="h-3.5 w-3.5" />
+                        {client.preapprovedCardName ?? 'Preaprobada'}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-slate-500">—</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <Link
+                      to={`/clients/${client.id}`}
+                      className="inline-flex rounded-lg bg-[#2583EB] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1d6fd1]"
+                    >
+                      Abrir Ficha 360°
+                    </Link>
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                {filteredItems.map((client) => (
-                  <tr
-                    key={client.id}
-                    className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
-                  >
-                    <td className="px-4 py-3.5">
-                      <Link
-                        to={`/clients/${client.id}`}
-                        className="font-semibold text-slate-900 hover:text-emerald-600 dark:text-white dark:hover:text-emerald-400"
-                      >
-                        {client.fullName}
-                      </Link>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[220px]">
-                        {client.address}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3.5 font-mono text-xs text-slate-700 dark:text-slate-300">
-                      {client.documentNumber}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <p className="text-slate-700 dark:text-slate-200">{client.email}</p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">{client.phone}</p>
-                    </td>
-                    <td className="px-4 py-3.5 text-right tabular-nums">
-                      <p className="font-semibold text-slate-900 dark:text-white">
-                        {formatCurrency(client.creditLimit)}
-                      </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Ingresos: {formatCurrency(client.monthlyIncome)}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <RiskLevelBadge level={client.riskLevel as RiskLevel} />
-                        <Badge tone={client.active ? 'success' : 'neutral'}>
-                          {client.active ? 'Activo' : 'Inactivo'}
-                        </Badge>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center justify-end gap-1">
-                        <Link
-                          to={`/clients/${client.id}`}
-                          aria-label={`Ver detalle de ${client.fullName}`}
-                          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white"
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Link>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
 
-                        <RequirePermission permission={SecurityPolicies.CanManageCredits}>
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEdit(client)}
-                            aria-label={`Editar ${client.fullName}`}
-                            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-emerald-600 dark:hover:bg-slate-800 cursor-pointer"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                        </RequirePermission>
-
-                        <RequirePermission permission={SecurityPolicies.AdminOnly}>
-                          <button
-                            type="button"
-                            onClick={() => setDeletingClient(client)}
-                            aria-label={`Eliminar ${client.fullName}`}
-                            className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 cursor-pointer"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </RequirePermission>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {query.data && (
-            <Pagination
-              pageNumber={query.data.pageNumber}
-              pageSize={query.data.pageSize}
-              totalCount={query.data.totalCount}
-              totalPages={query.data.totalPages}
-              onPageChange={setPageNumber}
-              onPageSizeChange={(next) => {
-                setPageSize(next);
-                setPageNumber(1);
-              }}
-            />
-          )}
-        </Card>
+      {totalPages > 1 && (
+        <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => p - 1)}
+            className="rounded-lg border border-slate-700 px-3 py-1 text-xs disabled:opacity-40 cursor-pointer"
+          >
+            Anterior
+          </button>
+          <span className="text-xs text-slate-400">
+            Página {page} de {totalPages}
+          </span>
+          <button
+            type="button"
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => p + 1)}
+            className="rounded-lg border border-slate-700 px-3 py-1 text-xs disabled:opacity-40 cursor-pointer"
+          >
+            Siguiente
+          </button>
+        </div>
       )}
-
-      <ClientFormModal
-        open={formOpen}
-        onClose={() => setFormOpen(false)}
-        client={editingClient}
-      />
-
-      <ConfirmDialog
-        open={Boolean(deletingClient)}
-        onClose={() => setDeletingClient(null)}
-        onConfirm={() => void handleConfirmDelete()}
-        isLoading={deleteMutation.isPending}
-        title="Eliminar cliente"
-        description={`¿Confirmas que deseas eliminar a "${deletingClient?.fullName ?? ''}"? El backend rechazará la eliminación si el cliente tiene préstamos activos.`}
-        confirmLabel="Eliminar cliente"
-      />
     </div>
   );
 }

@@ -70,6 +70,64 @@ export enum PortfolioAccountStatus {
   Paid = 5,
   Unreachable = 6,
   LegalEscalation = 7,
+  Returned = 8,
+  RefusedToPay = 9,
+}
+
+export enum AgentSpecialty {
+  Collection = 1,
+  CardSales = 2,
+  Mixed = 3,
+}
+
+export enum CardLeadStage {
+  Lead = 1,
+  Contacted = 2,
+  OfferPresented = 3,
+  Documentation = 4,
+  Approved = 5,
+  DeliveredActivated = 6,
+  Rejected = 7,
+}
+
+export enum PaymentReconciliationStatus {
+  Reported = 1,
+  Reconciled = 2,
+  Rejected = 3,
+}
+
+export enum DispositionScope {
+  Collection = 1,
+  CardSales = 2,
+  Both = 3,
+}
+
+export enum PhoneType {
+  Mobile = 1,
+  Home = 2,
+  Work = 3,
+  Reference = 4,
+  Other = 5,
+}
+
+export enum PhoneStatus {
+  ActiveValidated = 1,
+  NoAnswerVoicemail = 2,
+  WrongNumber = 3,
+  OutOfServiceBlocked = 4,
+}
+
+export enum ContactTemplateChannel {
+  WhatsApp = 1,
+  Email = 2,
+  Sms = 3,
+}
+
+export enum AgentLiveStatus {
+  Offline = 0,
+  Available = 1,
+  InManagement = 2,
+  OnBreak = 3,
 }
 
 export enum SplitStrategy {
@@ -203,13 +261,59 @@ export const PORTFOLIO_BATCH_STATUS_LABELS: Record<PortfolioBatchStatus, string>
 };
 
 export const PORTFOLIO_ACCOUNT_STATUS_LABELS: Record<PortfolioAccountStatus, string> = {
-  [PortfolioAccountStatus.Pending]: 'Pendiente',
+  [PortfolioAccountStatus.Pending]: 'Activo / Pendiente',
   [PortfolioAccountStatus.Contacted]: 'Contactado',
   [PortfolioAccountStatus.PromiseToPay]: 'Promesa de Pago',
   [PortfolioAccountStatus.PaymentAgreement]: 'Acuerdo de Pago',
-  [PortfolioAccountStatus.Paid]: 'Pagada',
+  [PortfolioAccountStatus.Paid]: 'Pago',
   [PortfolioAccountStatus.Unreachable]: 'Ilocalizable',
   [PortfolioAccountStatus.LegalEscalation]: 'Escalada Legal',
+  [PortfolioAccountStatus.Returned]: 'Devuelto',
+  [PortfolioAccountStatus.RefusedToPay]: 'Negado a Pago',
+};
+
+export const PHONE_STATUS_LABELS: Record<PhoneStatus, string> = {
+  [PhoneStatus.ActiveValidated]: 'Activo / Validado',
+  [PhoneStatus.NoAnswerVoicemail]: 'No contesta / Buzón',
+  [PhoneStatus.WrongNumber]: 'Errado',
+  [PhoneStatus.OutOfServiceBlocked]: 'Fuera de servicio',
+};
+
+export const PHONE_TYPE_LABELS: Record<PhoneType, string> = {
+  [PhoneType.Mobile]: 'Móvil',
+  [PhoneType.Home]: 'Casa',
+  [PhoneType.Work]: 'Trabajo',
+  [PhoneType.Reference]: 'Referencia',
+  [PhoneType.Other]: 'Otro',
+};
+
+export const CARD_LEAD_STAGE_LABELS: Record<CardLeadStage, string> = {
+  [CardLeadStage.Lead]: 'Lead',
+  [CardLeadStage.Contacted]: 'Contactado',
+  [CardLeadStage.OfferPresented]: 'Oferta Presentada',
+  [CardLeadStage.Documentation]: 'Documentación',
+  [CardLeadStage.Approved]: 'Aprobada',
+  [CardLeadStage.DeliveredActivated]: 'Entregada / Activada',
+  [CardLeadStage.Rejected]: 'Rechazada',
+};
+
+export const PAYMENT_RECONCILIATION_LABELS: Record<PaymentReconciliationStatus, string> = {
+  [PaymentReconciliationStatus.Reported]: 'Reportado',
+  [PaymentReconciliationStatus.Reconciled]: 'Conciliado',
+  [PaymentReconciliationStatus.Rejected]: 'Rechazado',
+};
+
+export const AGENT_LIVE_STATUS_LABELS: Record<AgentLiveStatus, string> = {
+  [AgentLiveStatus.Offline]: 'OFFLINE',
+  [AgentLiveStatus.Available]: 'DISPONIBLE',
+  [AgentLiveStatus.InManagement]: 'EN GESTIÓN',
+  [AgentLiveStatus.OnBreak]: 'PAUSA',
+};
+
+export const AGENT_SPECIALTY_LABELS: Record<AgentSpecialty, string> = {
+  [AgentSpecialty.Collection]: 'Cobranza',
+  [AgentSpecialty.CardSales]: 'Ventas Tarjetas',
+  [AgentSpecialty.Mixed]: 'Mixto',
 };
 
 export const SPLIT_STRATEGY_LABELS: Record<SplitStrategy, string> = {
