@@ -207,6 +207,8 @@ export interface ClientInteractionGridItemDto {
   resultingStatus: PortfolioAccountStatus;
   phoneUsed?: string | null;
   phoneStatusAtAction?: PhoneStatus | null;
+  callDurationSeconds?: number | null;
+  recordingUrl?: string | null;
   dispositionCategoryId?: number | null;
   dispositionCategoryName?: string | null;
   dispositionId?: number | null;

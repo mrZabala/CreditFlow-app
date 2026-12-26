@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   CalendarClock,
@@ -34,7 +34,10 @@ import { useLiveTeamBoard } from '@/features/bpo/hooks';
 import { AGENT_LIVE_STATUS_LABELS, AGENT_SPECIALTY_LABELS, AgentLiveStatus } from '@/types/enums';
 
 function formatElapsed(startedAtIso: string, nowMs: number): string {
-  const sec = Math.max(0, Math.floor((nowMs - new Date(startedAtIso).getTime()) / 1000));
+  const normalized = /([zZ]|[+-]\d{2}:?\d{2})$/.test(startedAtIso)
+    ? startedAtIso
+    : `${startedAtIso}Z`;
+  const sec = Math.max(0, Math.floor((nowMs - new Date(normalized).getTime()) / 1000));
   const h = Math.floor(sec / 3600);
   const m = Math.floor((sec % 3600) / 60);
   const s = sec % 60;
@@ -191,9 +194,9 @@ export function AttendanceManagementPage() {
         <div className="space-y-6">
           {/* Tablero de Estados Operativos en Tiempo Real */}
           {(liveBoardQuery.data?.length ?? 0) > 0 && (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-3">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-white">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                   Estados Operativos en Vivo ({liveBoardQuery.data?.length ?? 0} usuarios)
                 </h2>
                 <span className="text-[11px] text-slate-400">Actualización automática cada 30s</span>
@@ -202,10 +205,10 @@ export function AttendanceManagementPage() {
                 {(liveBoardQuery.data ?? []).map((member) => (
                   <div
                     key={member.userId}
-                    className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 px-3 py-2.5"
+                    className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 px-3 py-2.5"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-white">{member.fullName}</p>
+                      <p className="truncate text-xs font-bold text-slate-900 dark:text-white">{member.fullName}</p>
                       <p className="text-[11px] text-slate-400">
                         {AGENT_SPECIALTY_LABELS[member.specialty]}
                         {member.teamName ? ` · ${member.teamName}` : ''}

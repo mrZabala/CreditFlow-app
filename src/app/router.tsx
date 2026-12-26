@@ -30,6 +30,8 @@ import { TenantsManagementPage } from '@/features/tenants/pages/TenantsManagemen
 import { MyDayPage } from '@/features/work-queue/pages/MyDayPage';
 import { CardSalesPipelinePage } from '@/features/card-sales/pages/CardSalesPipelinePage';
 import { AssignmentPage } from '@/features/assignment/pages/AssignmentPage';
+import { EnterpriseHubPage } from '@/features/enterprise/pages/EnterpriseHubPage';
+import { DebtorPortalPage } from '@/features/enterprise/pages/DebtorPortalPage';
 
 function RoleHomeRedirect() {
   const { user } = useAuth();
@@ -39,8 +41,9 @@ function RoleHomeRedirect() {
 export function AppRoutes() {
   return (
     <Routes>
-      {/* Public Auth & Company Onboarding Routes */}
+      {/* Public Auth, Debtor Autopayment Portal & Company Onboarding Routes */}
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/pay/:token" element={<DebtorPortalPage />} />
       <Route path="/onboard" element={<TenantOnboardPage />} />
       <Route path="/register" element={<Navigate to="/login" replace />} />
 
@@ -53,7 +56,14 @@ export function AppRoutes() {
         }
       >
         <Route index element={<RoleHomeRedirect />} />
-        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanViewReports}>
+              <DashboardPage />
+            </ProtectedRoute>
+          }
+        />
 
         {/* Mi Día / Cola de Trabajo */}
         <Route
@@ -85,6 +95,14 @@ export function AppRoutes() {
           element={
             <ProtectedRoute requiredPermission={SecurityPolicies.CanManagePortfolios}>
               <AssignmentPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/enterprise"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanApproveOperations}>
+              <EnterpriseHubPage />
             </ProtectedRoute>
           }
         />

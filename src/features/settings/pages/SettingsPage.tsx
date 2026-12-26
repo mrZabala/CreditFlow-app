@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Building2, CreditCard, GitBranch, MessageSquare, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -133,18 +133,18 @@ export function SettingsPage() {
 
       {tab === 'banks' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-800 bg-slate-900 p-4">
+          <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
             <input
               value={bankCode}
               onChange={(e) => setBankCode(e.target.value)}
               placeholder="Código (ej. BHD)"
-              className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white"
             />
             <input
               value={bankName}
               onChange={(e) => setBankName(e.target.value)}
               placeholder="Nombre del Banco"
-              className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white"
             />
             <button
               type="button"
@@ -157,9 +157,9 @@ export function SettingsPage() {
           </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {banks.map((b) => (
-              <div key={b.id} className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-900 p-4">
+              <div key={b.id} className="flex items-center justify-between rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
                 <div>
-                  <p className="font-bold text-white">{b.name}</p>
+                  <p className="font-bold text-slate-900 dark:text-white">{b.name}</p>
                   <p className="text-xs text-slate-400">Código: {b.code} · Moneda: {b.defaultCurrency}</p>
                 </div>
                 <button
@@ -180,20 +180,20 @@ export function SettingsPage() {
 
       {tab === 'cards' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-2 rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:grid-cols-5">
+          <div className="grid grid-cols-1 gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:grid-cols-5">
             <select
               value={cardBankId}
               onChange={(e) => setCardBankId(e.target.value)}
-              className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white"
             >
               <option value="">Banco...</option>
               {banks.map((b) => (
                 <option key={b.id} value={b.id}>{b.name}</option>
               ))}
             </select>
-            <input value={cardCode} onChange={(e) => setCardCode(e.target.value)} placeholder="Código" className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-            <input value={cardName} onChange={(e) => setCardName(e.target.value)} placeholder="Nombre de Tarjeta" className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-            <input type="number" value={cardMaxLimit} onChange={(e) => setCardMaxLimit(e.target.value)} placeholder="Límite Máx." className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            <input value={cardCode} onChange={(e) => setCardCode(e.target.value)} placeholder="Código" className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white" />
+            <input value={cardName} onChange={(e) => setCardName(e.target.value)} placeholder="Nombre de Tarjeta" className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white" />
+            <input type="number" value={cardMaxLimit} onChange={(e) => setCardMaxLimit(e.target.value)} placeholder="Límite Máx." className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white" />
             <button
               type="button"
               disabled={!cardBankId || !cardCode || !cardName || createCard.isPending}
@@ -205,10 +205,10 @@ export function SettingsPage() {
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {cards.map((c) => (
-              <div key={c.id} className="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-2">
+              <div key={c.id} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-2">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="font-bold text-white">{c.name}</p>
+                    <p className="font-bold text-slate-900 dark:text-white">{c.name}</p>
                     <p className="text-xs text-slate-400">{c.bankName} · {c.network} ({c.code})</p>
                   </div>
                   <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-bold text-emerald-400">
@@ -226,14 +226,14 @@ export function SettingsPage() {
       {tab === 'dispositions' && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {dispTree.map((cat) => (
-            <div key={cat.id} className="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                <h3 className="font-bold text-white">{cat.name}</h3>
+            <div key={cat.id} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
+                <h3 className="font-bold text-slate-900 dark:text-white">{cat.name}</h3>
                 <span className="font-mono text-xs text-slate-400">{cat.code}</span>
               </div>
               <ul className="space-y-2">
                 {cat.dispositions.map((d) => (
-                  <li key={d.id} className="flex items-center justify-between rounded-xl bg-slate-950 px-3 py-2 text-xs">
+                  <li key={d.id} className="flex items-center justify-between rounded-xl bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs">
                     <div>
                       <p className="font-semibold text-slate-200">{d.name}</p>
                       <p className="text-[11px] text-slate-500">
@@ -253,26 +253,26 @@ export function SettingsPage() {
 
       {tab === 'templates' && (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-3">
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <input value={tplCode} onChange={(e) => setTplCode(e.target.value)} placeholder="Código" className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-              <input value={tplName} onChange={(e) => setTplName(e.target.value)} placeholder="Nombre de plantilla" className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-              <select value={tplChannel} onChange={(e) => setTplChannel(Number(e.target.value) as ContactTemplateChannel)} className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
+              <input value={tplCode} onChange={(e) => setTplCode(e.target.value)} placeholder="Código" className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white" />
+              <input value={tplName} onChange={(e) => setTplName(e.target.value)} placeholder="Nombre de plantilla" className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white" />
+              <select value={tplChannel} onChange={(e) => setTplChannel(Number(e.target.value) as ContactTemplateChannel)} className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white">
                 <option value={ContactTemplateChannel.WhatsApp}>WhatsApp</option>
                 <option value={ContactTemplateChannel.Email}>Correo</option>
                 <option value={ContactTemplateChannel.Sms}>SMS</option>
               </select>
             </div>
-            <textarea rows={2} value={tplBody} onChange={(e) => setTplBody(e.target.value)} placeholder="Mensaje con variables {{cliente}}, {{cuenta}}, {{saldo}}..." className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-sm text-white" />
+            <textarea rows={2} value={tplBody} onChange={(e) => setTplBody(e.target.value)} placeholder="Mensaje con variables {{cliente}}, {{cuenta}}, {{saldo}}..." className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 text-sm text-slate-900 dark:text-white" />
             <button type="button" disabled={!tplCode || !tplName || !tplBody || createTemplate.isPending} onClick={() => createTemplate.mutate()} className="rounded-xl bg-[#2583EB] px-4 py-2 text-sm font-semibold text-white cursor-pointer">
               Guardar Plantilla
             </button>
           </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {templates.map((t) => (
-              <div key={t.id} className="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-1.5">
+              <div key={t.id} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <p className="font-bold text-white">{t.name}</p>
+                  <p className="font-bold text-slate-900 dark:text-white">{t.name}</p>
                   <span className="rounded bg-blue-500/15 px-2 py-0.5 text-[10px] font-bold text-blue-400">
                     {t.channel === ContactTemplateChannel.WhatsApp ? 'WhatsApp' : t.channel === ContactTemplateChannel.Email ? 'Correo' : 'SMS'}
                   </span>

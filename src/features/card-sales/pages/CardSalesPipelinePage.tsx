@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, CreditCard, Kanban, List, Plus, Search, ShieldCheck } from 'lucide-react';
@@ -164,7 +164,7 @@ export function CardSalesPipelinePage() {
       </div>
 
       {isLoading ? (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center text-sm text-slate-400">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-sm text-slate-400">
           Cargando pipeline de tarjetas...
         </div>
       ) : viewMode === 'kanban' ? (
@@ -309,15 +309,15 @@ export function CardSalesPipelinePage() {
       {/* Move Stage Modal */}
       {movingLead && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-4">
-            <h3 className="text-lg font-bold text-white">Actualizar Etapa — {movingLead.clientName}</h3>
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Actualizar Etapa — {movingLead.clientName}</h3>
             <div className="space-y-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-400 mb-1">Nueva Etapa</label>
                 <select
                   value={targetStage}
                   onChange={(e) => setTargetStage(Number(e.target.value) as CardLeadStage)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white"
                 >
                   {STAGES.map((s) => (
                     <option key={s} value={s}>{CARD_LEAD_STAGE_LABELS[s]}</option>
@@ -331,7 +331,7 @@ export function CardSalesPipelinePage() {
                     type="number"
                     value={approvedLimit}
                     onChange={(e) => setApprovedLimit(e.target.value)}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white"
                   />
                 </div>
               )}
@@ -342,7 +342,7 @@ export function CardSalesPipelinePage() {
                     value={rejectionReason}
                     onChange={(e) => setRejectionReason(e.target.value)}
                     rows={2}
-                    className="w-full rounded-xl border border-rose-500/50 bg-slate-950 px-3 py-2 text-sm text-white"
+                    className="w-full rounded-xl border border-rose-500/50 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white"
                   />
                 </div>
               )}
@@ -352,7 +352,7 @@ export function CardSalesPipelinePage() {
                   value={stageNotes}
                   onChange={(e) => setStageNotes(e.target.value)}
                   rows={2}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white"
                 />
               </div>
             </div>
@@ -360,7 +360,7 @@ export function CardSalesPipelinePage() {
               <button
                 type="button"
                 onClick={() => setMovingLead(null)}
-                className="rounded-xl border border-slate-700 px-4 py-2 text-sm text-slate-300 cursor-pointer"
+                className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm text-slate-300 cursor-pointer"
               >
                 Cancelar
               </button>
@@ -380,15 +380,15 @@ export function CardSalesPipelinePage() {
       {/* Create Lead Modal */}
       {createOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-4">
-            <h3 className="text-lg font-bold text-white">Nuevo Lead de Tarjeta</h3>
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Nuevo Lead de Tarjeta</h3>
             <div className="space-y-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-400 mb-1">Cliente</label>
                 <select
                   value={newClientId}
                   onChange={(e) => setNewClientId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white"
                 >
                   <option value="">Selecciona un cliente...</option>
                   {(clientsPage?.items ?? []).map((c) => (
@@ -401,7 +401,7 @@ export function CardSalesPipelinePage() {
                 <select
                   value={newCardCatalogId}
                   onChange={(e) => setNewCardCatalogId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white"
                 >
                   <option value="">Selecciona una tarjeta...</option>
                   {catalog.map((c) => (
@@ -415,7 +415,7 @@ export function CardSalesPipelinePage() {
                   value={newNotes}
                   onChange={(e) => setNewNotes(e.target.value)}
                   rows={2}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white"
                 />
               </div>
             </div>
@@ -423,7 +423,7 @@ export function CardSalesPipelinePage() {
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                className="rounded-xl border border-slate-700 px-4 py-2 text-sm text-slate-300 cursor-pointer"
+                className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm text-slate-300 cursor-pointer"
               >
                 Cancelar
               </button>

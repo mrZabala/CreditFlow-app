@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertOctagon,
   ArrowLeft,
+  Calculator,
   CalendarClock,
   Check,
   CheckCircle2,
@@ -11,7 +12,9 @@ import {
   Copy,
   CreditCard,
   DollarSign,
+  ExternalLink,
   Eye,
+  FastForward,
   Lock,
   MessageCircle,
   Phone,
@@ -19,19 +22,22 @@ import {
   Plus,
   Search,
   Send,
+  ShieldAlert,
   Sparkles,
   Upload,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { bpoApi } from '@/features/bpo/api';
-import { useClient360, useClientInteractions, useDispositions } from '@/features/bpo/hooks';
+import { useClient360, useClientInteractions, useContactTemplates, useDispositions } from '@/features/bpo/hooks';
+import { enterpriseApi } from '@/features/enterprise/api';
 import type { ClientInteractionGridItemDto, ClientPhoneDto } from '@/features/bpo/types';
 import {
   CARD_LEAD_STAGE_LABELS,
   COLLECTION_CHANNEL_LABELS,
   CollectionChannel,
   CollectionOutcome,
+  ContactTemplateChannel,
   PAYMENT_METHOD_LABELS,
   PaymentMethod,
   PHONE_STATUS_LABELS,
@@ -52,28 +58,68 @@ function getCountdownLabel(isoDate?: string | null): string {
   return `Faltan ${Math.floor(diffHours / 24)}d ${diffHours % 24}h`;
 }
 
+function phoneStatusDotClass(status?: PhoneStatus | null): string {
+  switch (status) {
+    case PhoneStatus.ActiveValidated:
+      return 'bg-emerald-500';
+    case PhoneStatus.NoAnswerVoicemail:
+      return 'bg-amber-500';
+    case PhoneStatus.WrongNumber:
+      return 'bg-orange-500';
+    case PhoneStatus.OutOfServiceBlocked:
+      return 'bg-rose-500';
+    default:
+      return 'bg-slate-400';
+  }
+}
+
 function phoneStatusBadgeClass(status?: PhoneStatus | null): string {
   switch (status) {
     case PhoneStatus.ActiveValidated:
-      return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+      return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800/80 dark:text-slate-200 dark:border-slate-700';
     case PhoneStatus.NoAnswerVoicemail:
-      return 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+      return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:border-slate-700';
     case PhoneStatus.WrongNumber:
-      return 'bg-orange-500/15 text-orange-400 border-orange-500/30';
+      return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:border-slate-700';
     case PhoneStatus.OutOfServiceBlocked:
-      return 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+      return 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800/60 dark:text-slate-400 dark:border-slate-700';
     default:
-      return 'bg-slate-800 text-slate-400 border-slate-700';
+      return 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700';
   }
 }
 
 export function ClientDetailPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const clientId = Number(id);
   const qc = useQueryClient();
 
   const { data: client, isLoading } = useClient360(clientId);
   const { data: dispositionTree = [] } = useDispositions();
+  const { data: contactTemplates = [] } = useContactTemplates();
+  const { data: compliance } = useQuery({
+    queryKey: ['enterprise', 'compliance', clientId],
+    queryFn: () => enterpriseApi.checkCompliance(clientId),
+    enabled: clientId > 0,
+  });
+
+  // Live AHT Timer (seconds on current case)
+  const [ahtSeconds, setAhtSeconds] = useState(0);
+  useEffect(() => {
+    setAhtSeconds(0);
+    const timer = window.setInterval(() => setAhtSeconds((s) => s + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [clientId]);
+
+  const formatTimer = (sec: number) =>
+    `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+
+  // Settlement / Discount Calculator & Dynamic Script toggle
+  const [showTools, setShowTools] = useState(false);
+  const [calcDiscountPct, setCalcDiscountPct] = useState(10);
+  const [calcInstallments, setCalcInstallments] = useState(3);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
+  const [goNextAfterSave, setGoNextAfterSave] = useState(false);
 
   // Active selected bank account
   const [selectedAccountId, setSelectedAccountId] = useState<number>(0);
@@ -241,6 +287,7 @@ export function ClientDetailPage() {
         newStatus: actionStatus,
         phoneUsed: actionPhoneUsed || undefined,
         phoneStatusAtAction: actionPhoneStatus,
+        callDurationSeconds: ahtSeconds > 0 ? ahtSeconds : undefined,
         dispositionCategoryId: selectedDisposition?.categoryId ?? (selectedCategoryId === '' ? undefined : selectedCategoryId),
         dispositionId: selectedDisposition?.id,
         callbackScheduledAt: actionCallback ? new Date(actionCallback).toISOString() : undefined,
@@ -248,13 +295,23 @@ export function ClientDetailPage() {
         promisedAmount: actionPromiseAmount ? Number(actionPromiseAmount) : undefined,
         notes: actionNotes.trim(),
       }),
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success('Gestión registrada y auditoría actualizada.');
       setActionNotes('');
       setActionCallback('');
       setActionPromiseDate('');
       setActionPromiseAmount('');
       invalidateAll();
+      if (goNextAfterSave) {
+        setGoNextAfterSave(false);
+        const next = await enterpriseApi.getNextPowerDialer(clientId);
+        if (next.hasNext && next.clientId) {
+          toast.info(`Power Dialer → ${next.debtorName} (${next.reason})`);
+          navigate(`/clients/${next.clientId}`);
+        } else {
+          toast.info('¡Cola completada! No quedan casos pendientes.');
+        }
+      }
     },
     onError: (err: Error) => toast.error(err.message || 'No se pudo registrar la gestión.'),
   });
@@ -307,6 +364,40 @@ export function ClientDetailPage() {
     reader.readAsDataURL(file);
   };
 
+  const portalLinkMutation = useMutation({
+    mutationFn: () => enterpriseApi.generatePortalLink(activeAccount!.id),
+    onSuccess: (res) => {
+      const fullUrl = `${window.location.origin}${res.relativeUrl}`;
+      navigator.clipboard.writeText(fullUrl);
+      toast.success(`Enlace de Autopago copiado: ${fullUrl}`);
+    },
+    onError: (err: Error) => toast.error(err.message || 'No se pudo generar enlace de autopago.'),
+  });
+
+  const handleSendTemplate = () => {
+    const tpl = contactTemplates.find((t) => t.id === Number(selectedTemplateId));
+    if (!tpl || !client || !activeAccount) return;
+    const msg = tpl.body
+      .replace(/\{\{cliente\}\}/gi, client.fullName)
+      .replace(/\{\{banco\}\}/gi, activeAccount.sourceEntity)
+      .replace(/\{\{cuenta\}\}/gi, activeAccount.externalAccountNumber)
+      .replace(/\{\{saldo\}\}/gi, String(activeAccount.remainingBalance))
+      .replace(/\{\{tarjeta\}\}/gi, client.preapprovedCardName ?? 'Tarjeta Preaprobada')
+      .replace(/\{\{limite\}\}/gi, String(client.preapprovedLimit ?? 0));
+
+    if (tpl.channel === ContactTemplateChannel.WhatsApp) {
+      const digits = (actionPhoneUsed || client.phone).replace(/\D/g, '');
+      const intl = digits.length === 10 ? `1${digits}` : digits;
+      window.open(`https://wa.me/${intl}?text=${encodeURIComponent(msg)}`, '_blank', 'noreferrer');
+      setActionChannel(CollectionChannel.WhatsApp);
+    } else if (tpl.channel === ContactTemplateChannel.Email) {
+      window.open(`mailto:${client.email}?subject=${encodeURIComponent(tpl.subject ?? 'Información de su cuenta')}&body=${encodeURIComponent(msg)}`, '_blank');
+      setActionChannel(CollectionChannel.Email);
+    }
+    setActionNotes((prev) => (prev ? `${prev}\n[Plantilla ${tpl.name} enviada]` : `Plantilla "${tpl.name}" enviada al cliente.`));
+    toast.success(`Plantilla "${tpl.name}" preparada y abierta.`);
+  };
+
   if (isLoading) {
     return <div className="p-10 text-center text-sm text-slate-400">Cargando estación 360° del deudor...</div>;
   }
@@ -331,13 +422,123 @@ export function ClientDetailPage() {
 
   return (
     <div className="space-y-5">
+      {/* POWER DIALER + COMPLIANCE BAR */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+            <Clock className="h-3.5 w-3.5 text-[#2583EB]" /> AHT: {formatTimer(ahtSeconds)}
+          </span>
+          {compliance && (
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium ${
+                compliance.warningMessage
+                  ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300'
+                  : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300'
+              }`}
+            >
+              <ShieldAlert className={`h-3.5 w-3.5 ${compliance.warningMessage ? 'text-rose-500' : 'text-emerald-500'}`} />
+              {compliance.warningMessage ??
+                `Compliance OK · Contactos hoy: ${compliance.contactsToday}/${compliance.maxDailyContacts} (${String(compliance.legalStartHour).padStart(2, '0')}:00-${String(compliance.legalEndHour).padStart(2, '0')}:00)`}
+            </span>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowTools((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+          >
+            <Calculator className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+            {showTools ? 'Ocultar Guion & Calculadora' : 'Guion / Calculadora'}
+          </button>
+          {activeAccount && !isLocked && (
+            <button
+              type="button"
+              disabled={portalLinkMutation.isPending}
+              onClick={() => portalLinkMutation.mutate()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              <ExternalLink className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" /> Enlace Autopago
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={async () => {
+              const next = await enterpriseApi.getNextPowerDialer(clientId);
+              if (next.hasNext && next.clientId) {
+                toast.info(`Siguiente caso: ${next.debtorName} (${next.reason})`);
+                navigate(`/clients/${next.clientId}`);
+              } else {
+                toast.info('No hay más casos pendientes en tu cola.');
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2583EB] px-3 py-1.5 font-semibold text-white hover:bg-[#1d6fd1] cursor-pointer"
+          >
+            <FastForward className="h-3.5 w-3.5" /> Siguiente Caso
+          </button>
+        </div>
+      </div>
+
+      {/* GUION DINÁMICO + CALCULADORA DE QUITAS + ENVÍO 1-CLIC DE PLANTILLAS */}
+      {showTools && activeAccount && (
+        <div className="grid grid-cols-1 gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 lg:grid-cols-3">
+          <div className="space-y-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Guion Sugerido ({activeAccount.daysPastDue} días mora)</h3>
+            <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300">
+              "Buen día Sr./Sra. <strong>{client.fullName}</strong>, le llamamos en representación de <strong>{activeAccount.sourceEntity}</strong> sobre su {activeAccount.productName ?? 'cuenta'} terminada en <strong>{activeAccount.externalAccountNumber.slice(-4)}</strong>. Actualmente presenta un balance de <strong>{formatCurrency(activeAccount.remainingBalance, activeAccount.currency)}</strong>. Hoy tenemos disponible una alternativa preferencial para regularizar su historial..."
+            </p>
+          </div>
+          <div className="space-y-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Calculadora de Quita / Cuotas</h3>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <label className="text-slate-500 dark:text-slate-400">% Quita</label>
+                <input type="number" min={0} max={60} value={calcDiscountPct} onChange={(e) => setCalcDiscountPct(Number(e.target.value))} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
+              </div>
+              <div>
+                <label className="text-slate-500 dark:text-slate-400">Cuotas</label>
+                <input type="number" min={1} max={24} value={calcInstallments} onChange={(e) => setCalcInstallments(Math.max(1, Number(e.target.value)))} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
+              </div>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1 text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300">
+              <p>Pago único con {calcDiscountPct}% quita: <strong className="text-slate-900 dark:text-white">{formatCurrency(activeAccount.remainingBalance * (1 - calcDiscountPct / 100), activeAccount.currency)}</strong></p>
+              <p>En {calcInstallments} cuotas: <strong className="text-slate-900 dark:text-white">{formatCurrency((activeAccount.remainingBalance * (1 - calcDiscountPct / 100)) / calcInstallments, activeAccount.currency)} / cuota</strong></p>
+              {calcDiscountPct > 15 && (
+                <p className="font-semibold text-amber-600 dark:text-amber-400">Requiere aprobación de Supervisor (&gt;15%).</p>
+              )}
+            </div>
+          </div>
+          <div className="space-y-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Enviar Plantilla 1-Clic</h3>
+            <select
+              value={selectedTemplateId}
+              onChange={(e) => setSelectedTemplateId(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            >
+              <option value="">Selecciona plantilla WhatsApp / Correo...</option>
+              {contactTemplates.map((t) => (
+                <option key={t.id} value={t.id}>{t.name}</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={!selectedTemplateId}
+              onClick={handleSendTemplate}
+              className="w-full rounded-xl bg-[#2583EB] py-2 text-xs font-semibold text-white hover:bg-[#1d6fd1] disabled:opacity-50 cursor-pointer"
+            >
+              Abrir WhatsApp / Correo
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* A. ENCABEZADO 360° DEL DEUDOR */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-lg">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex items-start gap-4">
             <Link
               to="/clients"
-              className="mt-1 rounded-xl border border-slate-800 bg-slate-950 p-2 text-slate-400 hover:border-slate-700 hover:text-white"
+              className="mt-1 rounded-xl border border-slate-200 bg-slate-50 p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400 dark:hover:text-white"
               title="Volver a Clientes"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -346,27 +547,27 @@ export function ClientDetailPage() {
               <img
                 src={client.photoUrl}
                 alt={client.fullName}
-                className="h-14 w-14 rounded-2xl object-cover ring-2 ring-[#2583EB]/40"
+                className="h-14 w-14 rounded-2xl object-cover ring-1 ring-slate-200 dark:ring-slate-700"
               />
             ) : (
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2583EB] to-[#092B59] text-lg font-bold text-white ring-2 ring-[#2583EB]/30">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-lg font-bold text-slate-700 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700">
                 {initials || 'CF'}
               </div>
             )}
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-bold text-white sm:text-2xl">{client.fullName}</h1>
+                <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">{client.fullName}</h1>
                 {activeAccount && (
-                  <span className="rounded-full border border-[#2583EB]/40 bg-[#2583EB]/15 px-3 py-0.5 text-xs font-bold text-[#60A5FA]">
+                  <span className="rounded-full border border-slate-200 bg-slate-100 px-3 py-0.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                     {PORTFOLIO_ACCOUNT_STATUS_LABELS[activeAccount.status]}
                   </span>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                 <button
                   type="button"
                   onClick={() => copyText(client.documentNumber, 'Cédula')}
-                  className="inline-flex items-center gap-1.5 font-mono text-slate-200 hover:text-[#60A5FA] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 font-mono text-slate-700 hover:text-[#2583EB] dark:text-slate-300 dark:hover:text-[#60A5FA] cursor-pointer"
                 >
                   <span>Cédula: {client.documentNumber}</span>
                   <Copy className="h-3.5 w-3.5" />
@@ -374,8 +575,8 @@ export function ClientDetailPage() {
                 <span>Correo: {client.email}</span>
                 {activeAccount && (
                   <span>
-                    Banco: <strong className="text-slate-200">{activeAccount.sourceEntity}</strong> · Producto:{' '}
-                    <strong className="text-slate-200">{activeAccount.productName ?? 'Bancario'}</strong>
+                    Banco: <strong className="text-slate-700 dark:text-slate-200">{activeAccount.sourceEntity}</strong> · Producto:{' '}
+                    <strong className="text-slate-700 dark:text-slate-200">{activeAccount.productName ?? 'Bancario'}</strong>
                   </span>
                 )}
               </div>
@@ -383,42 +584,42 @@ export function ClientDetailPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <div className="rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5">
-              <p className="text-[11px] text-slate-400">Saldo en Mora</p>
-              <p className="text-base font-bold text-white">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-950">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Saldo en Mora</p>
+              <p className="text-base font-bold text-slate-900 dark:text-white">
                 {formatCurrency(activeAccount?.remainingBalance ?? client.totalDebt, activeAccount?.currency)}
               </p>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5">
-              <p className="text-[11px] text-slate-400">Días de Mora</p>
-              <p className={`text-base font-bold ${(activeAccount?.daysPastDue ?? 0) >= 60 ? 'text-rose-400' : 'text-amber-400'}`}>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-950">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Días de Mora</p>
+              <p className={`text-base font-bold ${(activeAccount?.daysPastDue ?? 0) >= 60 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`}>
                 {activeAccount?.daysPastDue ?? 0} días
               </p>
             </div>
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5">
-              <p className="text-[11px] text-emerald-400">Conciliado Real</p>
-              <p className="text-base font-bold text-emerald-300">{formatCurrency(client.totalReconciledPaid)}</p>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-950">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Conciliado Real</p>
+              <p className="text-base font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(client.totalReconciledPaid)}</p>
             </div>
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5">
-              <p className="text-[11px] text-amber-400">Reportado Pend.</p>
-              <p className="text-base font-bold text-amber-300">{formatCurrency(client.totalReportedPending)}</p>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-950">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Reportado Pend.</p>
+              <p className="text-base font-bold text-amber-600 dark:text-amber-400">{formatCurrency(client.totalReportedPending)}</p>
             </div>
           </div>
         </div>
 
         {/* Selector de cuenta si el deudor tiene varias cuentas */}
         {client.accounts.length > 1 && (
-          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-800 pt-3">
-            <span className="text-xs font-semibold text-slate-400">Cuentas del deudor:</span>
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Cuentas del deudor:</span>
             {client.accounts.map((acc) => (
               <button
                 key={acc.id}
                 type="button"
                 onClick={() => setSelectedAccountId(acc.id)}
-                className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
                   acc.id === activeAccount?.id
-                    ? 'border-[#2583EB] bg-[#2583EB]/20 text-white'
-                    : 'border-slate-800 bg-slate-950 text-slate-400 hover:text-white'
+                    ? 'border-[#2583EB] bg-[#2583EB]/10 text-[#092B59] dark:text-white'
+                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400 dark:hover:text-white'
                 }`}
               >
                 {acc.externalAccountNumber} · {acc.sourceEntity} ({formatCurrency(acc.remainingBalance, acc.currency)})
@@ -428,92 +629,79 @@ export function ClientDetailPage() {
         )}
       </div>
 
-      {/* BANNERS DINÁMICOS SEGÚN ESTADO DEL CASO */}
+      {/* BANNERS DINÁMICOS (SUTILES CON BORDE IZQUIERDO) */}
       {isPromise && activeAccount?.nextPromiseDate && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-purple-500/40 bg-purple-500/10 px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 border-l-4 border-l-indigo-500 bg-white px-4 py-3 shadow-xs dark:border-slate-800 dark:border-l-indigo-400 dark:bg-slate-900">
           <div className="flex items-center gap-3">
-            <CalendarClock className="h-5 w-5 text-purple-400 shrink-0" />
-            <div>
-              <p className="text-sm font-bold text-purple-200">
-                Promesa de Pago Vigente — {formatCurrency(activeAccount.nextPromiseAmount ?? 0, activeAccount.currency)} para el {formatDate(activeAccount.nextPromiseDate)}
-              </p>
-              <p className="text-xs text-purple-300/80">
-                Cuenta regresiva: <strong>{getCountdownLabel(activeAccount.nextPromiseDate)}</strong>. Puedes dar seguimiento o reportar el pago cuando el cliente envíe comprobante.
-              </p>
-            </div>
+            <CalendarClock className="h-4 w-4 text-indigo-500 shrink-0" />
+            <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+              <strong>Promesa Vigente:</strong> {formatCurrency(activeAccount.nextPromiseAmount ?? 0, activeAccount.currency)} para el {formatDate(activeAccount.nextPromiseDate)}{' '}
+              <span className="text-slate-500 dark:text-slate-400">({getCountdownLabel(activeAccount.nextPromiseDate)})</span>
+            </p>
           </div>
           <button
             type="button"
             onClick={() => setFormTab('payment')}
-            className="rounded-xl bg-purple-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-purple-500 cursor-pointer"
+            className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
           >
-            Reportar Pago Ahora
+            Reportar Pago
           </button>
         </div>
       )}
 
       {isPaid && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 border-l-4 border-l-emerald-500 bg-white px-4 py-3 shadow-xs dark:border-slate-800 dark:border-l-emerald-400 dark:bg-slate-900">
           <div className="flex items-center gap-3">
-            <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0" />
-            <div>
-              <p className="text-sm font-bold text-emerald-300">Cuenta Saldada / Pago Validado (Modo Solo Lectura Cobranza)</p>
-              <p className="text-xs text-emerald-200/80">
-                No se permiten nuevas promesas de cobranza salvo reapertura por Supervisor. Ideal para ofrecer Cross-Sell de Tarjeta.
-              </p>
-            </div>
+            <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+            <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+              <strong>Cuenta Saldada / Pago Validado.</strong> Cobranza bloqueada (solo Supervisor puede reabrir).
+            </p>
           </div>
           {client.hasPreapprovedCard && (
             <button
               type="button"
               onClick={() => crossSellMutation.mutate()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2583EB] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1d6fd1] cursor-pointer"
             >
-              <CreditCard className="h-4 w-4" /> Ofrecer Tarjeta Preaprobada
+              <CreditCard className="h-3.5 w-3.5" /> Ofrecer Tarjeta Preaprobada
             </button>
           )}
         </div>
       )}
 
       {isReturned && (
-        <div className="flex items-center gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-5 py-3.5">
-          <Lock className="h-5 w-5 text-amber-400 shrink-0" />
-          <div>
-            <p className="text-sm font-bold text-amber-200">Caso DEVUELTO al Banco — Gestión Congelada</p>
-            <p className="text-xs text-amber-200/80">
-              Este caso está disponible solo para consulta histórica. Únicamente un Supervisor puede reactivarlo o reasignarlo.
-            </p>
-          </div>
+        <div className="flex items-center gap-3 rounded-xl border border-slate-200 border-l-4 border-l-amber-500 bg-white px-4 py-3 shadow-xs dark:border-slate-800 dark:border-l-amber-400 dark:bg-slate-900">
+          <Lock className="h-4 w-4 text-amber-500 shrink-0" />
+          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+            <strong>Caso DEVUELTO al Banco:</strong> gestión congelada (solo consulta histórica o reapertura por Supervisor).
+          </p>
         </div>
       )}
 
       {isRefused && (
-        <div className="flex items-center gap-3 rounded-2xl border border-rose-500/50 bg-rose-500/10 px-5 py-3.5">
-          <AlertOctagon className="h-5 w-5 text-rose-400 shrink-0" />
-          <div>
-            <p className="text-sm font-bold text-rose-300">ALERTA: Cliente en NEGADO A PAGO (Escalado a Supervisor)</p>
-            <p className="text-xs text-rose-200/90">
-              Motivo registrado: <strong>{activeAccount?.refusalReason ?? 'Sin detalle'}</strong>
-            </p>
-          </div>
+        <div className="flex items-center gap-3 rounded-xl border border-slate-200 border-l-4 border-l-rose-500 bg-white px-4 py-3 shadow-xs dark:border-slate-800 dark:border-l-rose-400 dark:bg-slate-900">
+          <AlertOctagon className="h-4 w-4 text-rose-500 shrink-0" />
+          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+            <strong>Negado a Pago (Escalado a Supervisor):</strong> {activeAccount?.refusalReason ?? 'Sin detalle'}
+          </p>
         </div>
       )}
 
-      {/* BANNER CROSS-SELL INTELIGENTE */}
+      {/* BANNER CROSS-SELL SUTIL */}
       {client.hasPreapprovedCard && !isPaid && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-3">
-          <div className="flex items-center gap-3">
-            <Sparkles className="h-5 w-5 text-emerald-400 shrink-0" />
-            <p className="text-xs sm:text-sm text-emerald-200">
-              <strong>Cross-Sell Preaprobado:</strong> {client.preapprovedCardName ?? 'Tarjeta de Crédito'} hasta{' '}
-              <strong>{formatCurrency(client.preapprovedLimit ?? 0)}</strong>.
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 border-l-4 border-l-[#2583EB] bg-white px-4 py-2.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center gap-2.5">
+            <Sparkles className="h-4 w-4 text-[#2583EB] shrink-0" />
+            <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+              <strong>Oferta Preaprobada:</strong> {client.preapprovedCardName ?? 'Tarjeta de Crédito'} hasta{' '}
+              <strong>{formatCurrency(client.preapprovedLimit ?? 0)}</strong>
             </p>
           </div>
           <button
             type="button"
             disabled={crossSellMutation.isPending}
             onClick={() => crossSellMutation.mutate()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-500 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#2583EB] hover:text-[#2583EB] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
           >
             <CreditCard className="h-3.5 w-3.5" /> Crear Oportunidad en Pipeline
           </button>
@@ -523,35 +711,35 @@ export function ClientDetailPage() {
       {/* B & C. ESTACIÓN PRINCIPAL 12 COLUMNAS: TELÉFONOS (4) + GESTIÓN/TIPIFICACIÓN/PAGO INLINE (8) */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         {/* B. PANEL DE TELÉFONOS */}
-        <div className="xl:col-span-4 rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
+        <div className="xl:col-span-4 rounded-2xl border border-slate-200 bg-white p-5 space-y-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-white">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
               <Phone className="h-4 w-4 text-[#2583EB]" /> Teléfonos ({client.phones.length})
             </h2>
             <button
               type="button"
               onClick={() => setShowAddPhone((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#2583EB]/15 px-2.5 py-1 text-xs font-semibold text-[#60A5FA] hover:bg-[#2583EB]/25 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" /> {showAddPhone ? 'Cerrar' : 'Agregar'}
             </button>
           </div>
 
           {showAddPhone && (
-            <div className="rounded-xl border border-[#2583EB]/40 bg-slate-950 p-3.5 space-y-2.5">
-              <p className="text-xs font-bold text-[#60A5FA]">Nuevo Teléfono Encontrado</p>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5 dark:border-slate-700 dark:bg-slate-950">
+              <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Nuevo Teléfono</p>
               <input
                 type="text"
                 placeholder="Ej. 809-555-9988"
                 value={newPhone}
                 onChange={(e) => setNewPhone(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
               <div className="grid grid-cols-2 gap-2">
                 <select
                   value={newPhoneType}
                   onChange={(e) => setNewPhoneType(Number(e.target.value) as PhoneType)}
-                  className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white"
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                 >
                   {Object.entries(PHONE_TYPE_LABELS).map(([k, v]) => (
                     <option key={k} value={k}>{v}</option>
@@ -559,10 +747,10 @@ export function ClientDetailPage() {
                 </select>
                 <input
                   type="text"
-                  placeholder="Parentesco (Esposa, Trabajo...)"
+                  placeholder="Parentesco"
                   value={newPhoneRel}
                   onChange={(e) => setNewPhoneRel(e.target.value)}
-                  className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                 />
               </div>
               <input
@@ -570,13 +758,13 @@ export function ClientDetailPage() {
                 placeholder="Nota rápida"
                 value={newPhoneNotes}
                 onChange={(e) => setNewPhoneNotes(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
               <button
                 type="button"
                 disabled={!newPhone.trim() || addPhoneMutation.isPending}
                 onClick={() => addPhoneMutation.mutate()}
-                className="w-full rounded-lg bg-[#2583EB] py-1.5 text-xs font-bold text-white hover:bg-[#1d6fd1] disabled:opacity-50 cursor-pointer"
+                className="w-full rounded-lg bg-[#2583EB] py-1.5 text-xs font-semibold text-white hover:bg-[#1d6fd1] disabled:opacity-50 cursor-pointer"
               >
                 Guardar Teléfono
               </button>
@@ -592,31 +780,32 @@ export function ClientDetailPage() {
                   key={p.id}
                   className={`rounded-xl border p-3.5 transition ${
                     isSelected
-                      ? 'border-[#2583EB] bg-[#2583EB]/5'
-                      : 'border-slate-800 bg-slate-950'
+                      ? 'border-[#2583EB] bg-slate-50/80 dark:bg-slate-800/40'
+                      : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-mono text-sm font-bold text-white">{p.phoneNumber}</p>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="font-mono text-sm font-bold text-slate-900 dark:text-white">{p.phoneNumber}</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
                         {PHONE_TYPE_LABELS[p.type]}
                         {p.relationship ? ` · ${p.relationship}` : ''}
                       </p>
                     </div>
-                    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${phoneStatusBadgeClass(p.status)}`}>
+                    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${phoneStatusBadgeClass(p.status)}`}>
+                      <span className={`h-1.5 w-1.5 rounded-full ${phoneStatusDotClass(p.status)}`} />
                       {PHONE_STATUS_LABELS[p.status]}
                     </span>
                   </div>
 
-                  <p className="mt-1.5 text-[11px] text-slate-400">
-                    Intentos: <strong className="text-slate-200">{p.attemptCount}</strong> · Efectivos:{' '}
-                    <strong className="text-emerald-400">{p.successfulContacts}</strong>
+                  <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                    Intentos: <strong className="text-slate-700 dark:text-slate-200">{p.attemptCount}</strong> · Efectivos:{' '}
+                    <strong className="text-slate-700 dark:text-slate-200">{p.successfulContacts}</strong>
                     {p.lastAttemptAt ? ` · Últ.: ${formatDate(p.lastAttemptAt)}` : ''}
                   </p>
-                  {p.notes && <p className="mt-1 text-[11px] italic text-slate-400">"{p.notes}"</p>}
+                  {p.notes && <p className="mt-1 text-[11px] italic text-slate-500 dark:text-slate-400">"{p.notes}"</p>}
 
-                  {/* Acciones rápidas: Llamar, WhatsApp, Copiar, Usar */}
+                  {/* Acciones rápidas neutrales */}
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
                     <a
                       href={`tel:${cleanDigits}`}
@@ -625,9 +814,9 @@ export function ClientDetailPage() {
                         setActionPhoneStatus(p.status);
                         setActionChannel(CollectionChannel.Call);
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-600/20 px-2 py-1 text-[11px] font-semibold text-emerald-400 hover:bg-emerald-600/30"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                     >
-                      <PhoneCall className="h-3 w-3" /> Llamar
+                      <PhoneCall className="h-3 w-3 text-slate-500" /> Llamar
                     </a>
                     <a
                       href={`https://wa.me/${cleanDigits.length === 10 ? '1' + cleanDigits : cleanDigits}`}
@@ -638,14 +827,14 @@ export function ClientDetailPage() {
                         setActionPhoneStatus(p.status);
                         setActionChannel(CollectionChannel.WhatsApp);
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg bg-green-600/20 px-2 py-1 text-[11px] font-semibold text-green-400 hover:bg-green-600/30"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                     >
-                      <MessageCircle className="h-3 w-3" /> WhatsApp
+                      <MessageCircle className="h-3 w-3 text-emerald-500" /> WhatsApp
                     </a>
                     <button
                       type="button"
                       onClick={() => copyText(p.phoneNumber, 'Teléfono')}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800 cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
                     >
                       <Copy className="h-3 w-3" />
                     </button>
@@ -654,54 +843,57 @@ export function ClientDetailPage() {
                       onClick={() => {
                         setActionPhoneUsed(p.phoneNumber);
                         setActionPhoneStatus(p.status);
-                        toast.info(`Teléfono ${p.phoneNumber} preseleccionado en gestión.`);
+                        toast.info(`Teléfono ${p.phoneNumber} seleccionado.`);
                       }}
-                      className="rounded-lg border border-[#2583EB]/40 px-2 py-1 text-[11px] font-semibold text-[#60A5FA] hover:bg-[#2583EB]/15 cursor-pointer"
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-[#2583EB] hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-[#60A5FA] cursor-pointer"
                     >
                       Usar
                     </button>
                   </div>
 
-                  {/* Selector de Estado en 1 clic */}
+                  {/* Selector de Estado en 1 clic — neutral con punto semántico sutil */}
                   <div className="mt-2.5 grid grid-cols-2 gap-1">
                     {[
-                      { s: PhoneStatus.ActiveValidated, label: 'Activo / Validado', cls: 'bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25' },
-                      { s: PhoneStatus.NoAnswerVoicemail, label: 'No contesta / Buzón', cls: 'bg-amber-500/15 text-amber-400 hover:bg-amber-500/25' },
-                      { s: PhoneStatus.WrongNumber, label: 'Número Errado', cls: 'bg-orange-500/15 text-orange-400 hover:bg-orange-500/25' },
-                      { s: PhoneStatus.OutOfServiceBlocked, label: 'Fuera de Servicio', cls: 'bg-rose-500/15 text-rose-400 hover:bg-rose-500/25' },
+                      { s: PhoneStatus.ActiveValidated, label: 'Activo / Validado', dot: 'bg-emerald-500' },
+                      { s: PhoneStatus.NoAnswerVoicemail, label: 'No contesta', dot: 'bg-amber-500' },
+                      { s: PhoneStatus.WrongNumber, label: 'Errado', dot: 'bg-orange-500' },
+                      { s: PhoneStatus.OutOfServiceBlocked, label: 'Fuera servicio', dot: 'bg-rose-500' },
                     ].map((btn) => (
                       <button
                         key={btn.s}
                         type="button"
                         onClick={() => phoneStatusMutation.mutate({ phoneId: p.id, status: btn.s })}
-                        className={`rounded-md px-2 py-1 text-[10px] font-bold transition cursor-pointer ${btn.cls} ${
-                          p.status === btn.s ? 'ring-1 ring-white/50' : 'opacity-75'
+                        className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[10px] font-medium transition cursor-pointer ${
+                          p.status === btn.s
+                            ? 'border-[#2583EB] bg-[#2583EB]/10 text-slate-900 dark:text-white'
+                            : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                         }`}
                       >
-                        {btn.label}
+                        <span className={`h-1.5 w-1.5 rounded-full ${btn.dot}`} />
+                        <span className="truncate">{btn.label}</span>
                       </button>
                     ))}
                   </div>
 
                   {/* Edición rápida de parentesco / nota */}
                   {editingPhoneId === p.id ? (
-                    <div className="mt-2 space-y-1.5 border-t border-slate-800 pt-2">
+                    <div className="mt-2 space-y-1.5 border-t border-slate-200 pt-2 dark:border-slate-800">
                       <input
                         type="text"
                         value={editPhoneRel}
                         onChange={(e) => setEditPhoneRel(e.target.value)}
                         placeholder="Parentesco (Esposa, Trabajo...)"
-                        className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-white"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                       />
                       <input
                         type="text"
                         value={editPhoneNotes}
                         onChange={(e) => setEditPhoneNotes(e.target.value)}
                         placeholder="Nota del teléfono"
-                        className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-white"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                       />
                       <div className="flex justify-end gap-1.5">
-                        <button type="button" onClick={() => setEditingPhoneId(null)} className="text-[11px] text-slate-400 cursor-pointer">
+                        <button type="button" onClick={() => setEditingPhoneId(null)} className="text-[11px] text-slate-500 cursor-pointer">
                           Cancelar
                         </button>
                         <button
@@ -729,7 +921,7 @@ export function ClientDetailPage() {
                         setEditPhoneRel(p.relationship ?? '');
                         setEditPhoneNotes(p.notes ?? '');
                       }}
-                      className="mt-2 text-[11px] text-slate-500 hover:text-slate-300 cursor-pointer"
+                      className="mt-2 text-[11px] text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 cursor-pointer"
                     >
                       Editar parentesco / nota
                     </button>
@@ -741,14 +933,16 @@ export function ClientDetailPage() {
         </div>
 
         {/* C. FORMULARIO INLINE DE NUEVA GESTIÓN / TIPIFICACIÓN / REPORTE DE PAGO */}
-        <div className="xl:col-span-8 rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div className="xl:col-span-8 rounded-2xl border border-slate-200 bg-white p-5 space-y-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => setFormTab('action')}
-                className={`rounded-xl px-4 py-2 text-xs font-bold cursor-pointer ${
-                  formTab === 'action' ? 'bg-[#2583EB] text-white' : 'bg-slate-950 text-slate-400 hover:text-white'
+                className={`rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer ${
+                  formTab === 'action'
+                    ? 'bg-[#2583EB] text-white'
+                    : 'bg-slate-100 text-slate-600 hover:text-slate-900 dark:bg-slate-950 dark:text-slate-400 dark:hover:text-white'
                 }`}
               >
                 Registrar Gestión / Tipificación
@@ -756,16 +950,18 @@ export function ClientDetailPage() {
               <button
                 type="button"
                 onClick={() => setFormTab('payment')}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer ${
-                  formTab === 'payment' ? 'bg-emerald-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-white'
+                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer ${
+                  formTab === 'payment'
+                    ? 'bg-[#2583EB] text-white'
+                    : 'bg-slate-100 text-slate-600 hover:text-slate-900 dark:bg-slate-950 dark:text-slate-400 dark:hover:text-white'
                 }`}
               >
                 <DollarSign className="h-3.5 w-3.5" /> Reportar Pago Realizado
               </button>
             </div>
             {activeAccount && (
-              <span className="font-mono text-xs text-slate-400">
-                Cuenta activa: <strong className="text-white">{activeAccount.externalAccountNumber}</strong>
+              <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                Cuenta activa: <strong className="text-slate-900 dark:text-white">{activeAccount.externalAccountNumber}</strong>
               </span>
             )}
           </div>
@@ -773,12 +969,12 @@ export function ClientDetailPage() {
           {!activeAccount ? (
             <p className="py-10 text-center text-sm text-slate-500">Este cliente no tiene cuentas de cobranza activas.</p>
           ) : isLocked ? (
-            <div className="rounded-xl border border-slate-800 bg-slate-950 p-8 text-center space-y-2">
-              <Lock className="mx-auto h-7 w-7 text-slate-500" />
-              <p className="text-sm font-bold text-slate-200">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-8 text-center space-y-2 dark:border-slate-800 dark:bg-slate-950">
+              <Lock className="mx-auto h-7 w-7 text-slate-400" />
+              <p className="text-sm font-bold text-slate-900 dark:text-slate-200">
                 Gestión bloqueada — Estado {PORTFOLIO_ACCOUNT_STATUS_LABELS[activeAccount.status]}
               </p>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Solo un Supervisor puede reabrir este caso. Puedes consultar todo el historial en el DataGrid inferior.
               </p>
             </div>
@@ -786,7 +982,7 @@ export function ClientDetailPage() {
             <div className="space-y-4">
               {/* Canal */}
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-400">Canal de Contacto</label>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-400">Canal de Contacto</label>
                 <div className="flex flex-wrap gap-2">
                   {Object.entries(COLLECTION_CHANNEL_LABELS).map(([k, label]) => {
                     const val = Number(k) as CollectionChannel;
@@ -797,8 +993,8 @@ export function ClientDetailPage() {
                         onClick={() => setActionChannel(val)}
                         className={`rounded-xl border px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
                           actionChannel === val
-                            ? 'border-[#2583EB] bg-[#2583EB]/20 text-white'
-                            : 'border-slate-800 bg-slate-950 text-slate-400 hover:text-white'
+                            ? 'border-[#2583EB] bg-[#2583EB]/10 text-[#092B59] dark:text-white'
+                            : 'border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400 dark:hover:text-white'
                         }`}
                       >
                         {label}
@@ -810,24 +1006,24 @@ export function ClientDetailPage() {
 
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-400">Teléfono / Medio Usado</label>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Teléfono / Medio Usado</label>
                   <input
                     type="text"
                     value={actionPhoneUsed}
                     onChange={(e) => setActionPhoneUsed(e.target.value)}
                     placeholder="Selecciona del panel o escribe..."
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-400">Categoría de Tipificación</label>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Categoría de Tipificación</label>
                   <select
                     value={selectedCategoryId}
                     onChange={(e) => {
                       setSelectedCategoryId(e.target.value ? Number(e.target.value) : '');
                       setActionDispId('');
                     }}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                   >
                     <option value="">Todas las categorías...</option>
                     {dispositionTree.map((cat) => (
@@ -836,7 +1032,7 @@ export function ClientDetailPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-400">Subcategoría / Disposición</label>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Subcategoría / Disposición</label>
                   <select
                     value={actionDispId}
                     onChange={(e) => {
@@ -845,7 +1041,7 @@ export function ClientDetailPage() {
                       const found = allDispositions.find((d) => d.id === val);
                       if (found?.suggestedAccountStatus) setActionStatus(found.suggestedAccountStatus);
                     }}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                   >
                     <option value="">Selecciona disposición...</option>
                     {filteredDispositions.map((d) => (
@@ -857,11 +1053,11 @@ export function ClientDetailPage() {
 
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-400">Estado Resultante del Caso</label>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Estado Resultante del Caso</label>
                   <select
                     value={actionStatus}
                     onChange={(e) => setActionStatus(Number(e.target.value) as PortfolioAccountStatus)}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                   >
                     {Object.entries(PORTFOLIO_ACCOUNT_STATUS_LABELS).map(([k, v]) => (
                       <option key={k} value={k}>{v}</option>
@@ -871,14 +1067,14 @@ export function ClientDetailPage() {
 
                 {(selectedDisposition?.requiresCallbackDate || actionCallback !== '') && (
                   <div className="md:col-span-2">
-                    <label className="mb-1 block text-xs font-semibold text-amber-400">
+                    <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
                       Fecha y Hora de Callback (se agenda en Mi Día) *
                     </label>
                     <input
                       type="datetime-local"
                       value={actionCallback}
                       onChange={(e) => setActionCallback(e.target.value)}
-                      className="w-full rounded-xl border border-amber-500/40 bg-slate-950 px-3 py-2 text-sm text-white"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                     />
                   </div>
                 )}
@@ -887,22 +1083,22 @@ export function ClientDetailPage() {
                   actionStatus === PortfolioAccountStatus.PromiseToPay) && (
                   <>
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-emerald-400">Monto Prometido *</label>
+                      <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">Monto Prometido *</label>
                       <input
                         type="number"
                         value={actionPromiseAmount}
                         onChange={(e) => setActionPromiseAmount(e.target.value)}
                         placeholder="0.00"
-                        className="w-full rounded-xl border border-emerald-500/40 bg-slate-950 px-3 py-2 text-sm text-white"
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-emerald-400">Fecha de Promesa *</label>
+                      <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">Fecha de Promesa *</label>
                       <input
                         type="date"
                         value={actionPromiseDate}
                         onChange={(e) => setActionPromiseDate(e.target.value)}
-                        className="w-full rounded-xl border border-emerald-500/40 bg-slate-950 px-3 py-2 text-sm text-white"
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                       />
                     </div>
                   </>
@@ -910,10 +1106,10 @@ export function ClientDetailPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-400">
+                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
                   Observación / Nota de Gestión *{' '}
                   {actionStatus === PortfolioAccountStatus.RefusedToPay && (
-                    <span className="text-rose-400">(Obligatorio: se escalará a bandeja del Supervisor)</span>
+                    <span className="text-rose-600 dark:text-rose-400">(Obligatorio: se escalará a bandeja del Supervisor)</span>
                   )}
                 </label>
                 <textarea
@@ -921,7 +1117,7 @@ export function ClientDetailPage() {
                   value={actionNotes}
                   onChange={(e) => setActionNotes(e.target.value)}
                   placeholder="Resume la conversación, acuerdos, objeciones o datos relevantes..."
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-sm text-white"
+                  className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                 />
               </div>
 
@@ -929,51 +1125,67 @@ export function ClientDetailPage() {
                 <button
                   type="button"
                   onClick={() => setActionCallback(new Date(Date.now() + 86_400_000).toISOString().slice(0, 16))}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-400 hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-[#2583EB] dark:text-slate-400 dark:hover:text-[#60A5FA] cursor-pointer"
                 >
                   <Clock className="h-3.5 w-3.5" /> + Programar Callback para mañana
                 </button>
-                <button
-                  type="button"
-                  disabled={!actionNotes.trim() || logActionMutation.isPending}
-                  onClick={() => logActionMutation.mutate()}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#2583EB] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#1d6fd1] disabled:opacity-50 cursor-pointer"
-                >
-                  <Send className="h-4 w-4" /> Guardar Gestión
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={!actionNotes.trim() || logActionMutation.isPending}
+                    onClick={() => {
+                      setGoNextAfterSave(false);
+                      logActionMutation.mutate();
+                    }}
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    <Send className="h-4 w-4" /> Guardar Gestión
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!actionNotes.trim() || logActionMutation.isPending}
+                    onClick={() => {
+                      setGoNextAfterSave(true);
+                      logActionMutation.mutate();
+                    }}
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#2583EB] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1d6fd1] disabled:opacity-50 cursor-pointer"
+                  >
+                    <FastForward className="h-4 w-4" /> Guardar y Siguiente Caso
+                  </button>
+                </div>
               </div>
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+              <div className="rounded-xl border border-slate-200 border-l-4 border-l-amber-500 bg-slate-50 p-3 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300">
                 Los pagos registrados por agentes entran en estado <strong>REPORTADO</strong> y suman a la recuperación real únicamente cuando el <strong>Supervisor</strong> o la carga bancaria los concilian.
               </div>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-400">Monto Pagado *</label>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Monto Pagado *</label>
                   <input
                     type="number"
                     value={payAmount}
                     onChange={(e) => setPayAmount(e.target.value)}
                     placeholder="0.00"
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-400">Fecha del Pago</label>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Fecha del Pago</label>
                   <input
                     type="date"
                     value={payDate}
                     onChange={(e) => setPayDate(e.target.value)}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-400">Medio / Canal</label>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Medio / Canal</label>
                   <select
                     value={payMethod}
                     onChange={(e) => setPayMethod(Number(e.target.value) as PaymentMethod)}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                   >
                     {Object.entries(PAYMENT_METHOD_LABELS).map(([k, v]) => (
                       <option key={k} value={k}>{v}</option>
@@ -983,18 +1195,18 @@ export function ClientDetailPage() {
               </div>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-400">Número de Referencia / Voucher</label>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Número de Referencia / Voucher</label>
                   <input
                     type="text"
                     value={payRef}
                     onChange={(e) => setPayRef(e.target.value)}
                     placeholder="Ej. TRF-884422"
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-400">Comprobante (imagen / PDF)</label>
-                  <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-300 hover:border-[#2583EB]">
+                  <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Comprobante (imagen / PDF)</label>
+                  <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-600 hover:border-[#2583EB] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300">
                     <Upload className="h-4 w-4 text-[#2583EB]" />
                     <span className="truncate">{payEvidenceName || 'Adjuntar comprobante (máx 4.5 MB)...'}</span>
                     <input
@@ -1007,12 +1219,12 @@ export function ClientDetailPage() {
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-400">Notas del Comprobante</label>
+                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Notas del Comprobante</label>
                 <textarea
                   rows={2}
                   value={payNotes}
                   onChange={(e) => setPayNotes(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-sm text-white"
+                  className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                 />
               </div>
               <div className="flex justify-end">
@@ -1020,7 +1232,7 @@ export function ClientDetailPage() {
                   type="button"
                   disabled={!payAmount || Number(payAmount) <= 0 || reportPaymentMutation.isPending}
                   onClick={() => reportPaymentMutation.mutate()}
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#2583EB] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1d6fd1] disabled:opacity-50 cursor-pointer"
                 >
                   <DollarSign className="h-4 w-4" /> Registrar Pago Reportado
                 </button>
@@ -1030,8 +1242,8 @@ export function ClientDetailPage() {
 
           {/* Oportunidades de Tarjeta del Cliente */}
           {client.cardLeads.length > 0 && (
-            <div className="border-t border-slate-800 pt-3">
-              <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <div className="border-t border-slate-200 pt-3 dark:border-slate-800">
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Oportunidades de Tarjeta ({client.cardLeads.length})
               </p>
               <div className="flex flex-wrap gap-2">
@@ -1039,11 +1251,11 @@ export function ClientDetailPage() {
                   <Link
                     key={l.id}
                     to="/card-sales"
-                    className="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs hover:border-[#2583EB]"
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs hover:border-[#2583EB] dark:border-slate-800 dark:bg-slate-950"
                   >
                     <CreditCard className="h-3.5 w-3.5 text-[#2583EB]" />
-                    <span className="font-semibold text-white">{l.cardCatalogName ?? 'Tarjeta Preaprobada'}</span>
-                    <span className="rounded bg-blue-500/15 px-2 py-0.5 text-[10px] font-bold text-blue-400">
+                    <span className="font-semibold text-slate-900 dark:text-white">{l.cardCatalogName ?? 'Tarjeta Preaprobada'}</span>
+                    <span className="rounded bg-slate-200/80 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                       {CARD_LEAD_STAGE_LABELS[l.stage]}
                     </span>
                   </Link>
@@ -1055,30 +1267,32 @@ export function ClientDetailPage() {
       </div>
 
       {/* D. DATAGRID INTERACTIVO DE HISTORIAL DE GESTIONES DEL DEUDOR */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
         {/* Contadores rápidos */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-xl border border-slate-800 bg-slate-950 px-4 py-2.5">
-            <p className="text-[11px] text-slate-400">Total Gestiones</p>
-            <p className="text-lg font-bold text-white">{client.totalInteractions}</p>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-950">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">Total Gestiones</p>
+            <p className="text-lg font-bold text-slate-900 dark:text-white">{client.totalInteractions}</p>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-950 px-4 py-2.5">
-            <p className="text-[11px] text-slate-400">Contactos Efectivos</p>
-            <p className="text-lg font-bold text-emerald-400">{client.effectiveContactsCount}</p>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-950">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">Contactos Efectivos</p>
+            <p className="text-lg font-bold text-slate-900 dark:text-white">{client.effectiveContactsCount}</p>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-950 px-4 py-2.5">
-            <p className="text-[11px] text-slate-400">Promesas Previas</p>
-            <p className="text-lg font-bold text-purple-400">{client.previousPromisesCount}</p>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-950">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">Promesas Previas</p>
+            <p className="text-lg font-bold text-slate-900 dark:text-white">{client.previousPromisesCount}</p>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-950 px-4 py-2.5">
-            <p className="text-[11px] text-slate-400">Promesas Rotas</p>
-            <p className="text-lg font-bold text-rose-400">{client.brokenPromisesCount}</p>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-950">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">Promesas Rotas</p>
+            <p className={`text-lg font-bold ${client.brokenPromisesCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`}>
+              {client.brokenPromisesCount}
+            </p>
           </div>
         </div>
 
         {/* Filtros del DataGrid */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-bold text-white">
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">
             Historial Completo de Gestiones ({interactionsPage?.totalCount ?? 0})
           </h2>
           <div className="flex flex-wrap gap-2">
@@ -1092,7 +1306,7 @@ export function ClientDetailPage() {
                   setIntPage(1);
                 }}
                 placeholder="Buscar nota, teléfono o cuenta..."
-                className="rounded-xl border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-3 text-xs text-white"
+                className="rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
             </div>
             <select
@@ -1101,7 +1315,7 @@ export function ClientDetailPage() {
                 setIntChannel(e.target.value ? (Number(e.target.value) as CollectionChannel) : '');
                 setIntPage(1);
               }}
-              className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
+              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             >
               <option value="">Todos los canales</option>
               {Object.entries(COLLECTION_CHANNEL_LABELS).map(([k, v]) => (
@@ -1114,7 +1328,7 @@ export function ClientDetailPage() {
                 setIntDispId(e.target.value ? Number(e.target.value) : '');
                 setIntPage(1);
               }}
-              className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
+              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             >
               <option value="">Todas las tipificaciones</option>
               {allDispositions.map((d) => (
@@ -1124,7 +1338,7 @@ export function ClientDetailPage() {
             <select
               value={intSortBy}
               onChange={(e) => setIntSortBy(e.target.value as 'date' | 'amount' | 'callback')}
-              className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
+              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             >
               <option value="date">Ordenar: Fecha</option>
               <option value="amount">Ordenar: Monto Promesa</option>
@@ -1134,9 +1348,9 @@ export function ClientDetailPage() {
         </div>
 
         {/* Tabla 10 columnas */}
-        <div className="overflow-x-auto rounded-xl border border-slate-800">
-          <table className="min-w-full divide-y divide-slate-800 text-xs">
-            <thead className="bg-slate-950 text-slate-400">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+          <table className="min-w-full divide-y divide-slate-200 text-xs dark:divide-slate-800">
+            <thead className="bg-slate-50 text-slate-500 dark:bg-slate-950 dark:text-slate-400">
               <tr>
                 <th className="px-3 py-2.5 text-left">Fecha y Hora</th>
                 <th className="px-3 py-2.5 text-left">Agente</th>
@@ -1150,47 +1364,48 @@ export function ClientDetailPage() {
                 <th className="px-3 py-2.5 text-left">Observación</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800 bg-slate-900">
+            <tbody className="divide-y divide-slate-200 bg-white dark:divide-slate-800 dark:bg-slate-900">
               {(interactionsPage?.items ?? []).map((item) => (
                 <tr
                   key={item.id}
                   onClick={() => setSelectedInteraction(item)}
-                  className="hover:bg-slate-800/60 cursor-pointer transition"
+                  className="hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition"
                 >
-                  <td className="px-3 py-2.5 whitespace-nowrap text-slate-200">{formatDateTime(item.actionDate)}</td>
-                  <td className="px-3 py-2.5 font-semibold text-white">{item.agentName}</td>
-                  <td className="px-3 py-2.5">{COLLECTION_CHANNEL_LABELS[item.channel]}</td>
-                  <td className="px-3 py-2.5 font-mono text-slate-300">{item.phoneUsed ?? '—'}</td>
+                  <td className="px-3 py-2.5 whitespace-nowrap text-slate-700 dark:text-slate-200">{formatDateTime(item.actionDate)}</td>
+                  <td className="px-3 py-2.5 font-semibold text-slate-900 dark:text-white">{item.agentName}</td>
+                  <td className="px-3 py-2.5 text-slate-700 dark:text-slate-300">{COLLECTION_CHANNEL_LABELS[item.channel]}</td>
+                  <td className="px-3 py-2.5 font-mono text-slate-600 dark:text-slate-300">{item.phoneUsed ?? '—'}</td>
                   <td className="px-3 py-2.5">
                     {item.phoneStatusAtAction ? (
-                      <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${phoneStatusBadgeClass(item.phoneStatusAtAction)}`}>
+                      <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${phoneStatusBadgeClass(item.phoneStatusAtAction)}`}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${phoneStatusDotClass(item.phoneStatusAtAction)}`} />
                         {PHONE_STATUS_LABELS[item.phoneStatusAtAction]}
                       </span>
                     ) : (
-                      <span className="text-slate-500">—</span>
+                      <span className="text-slate-400">—</span>
                     )}
                   </td>
                   <td className="px-3 py-2.5">
-                    <p className="font-semibold text-sky-400">{item.dispositionName ?? 'Gestión general'}</p>
+                    <p className="font-semibold text-slate-900 dark:text-slate-100">{item.dispositionName ?? 'Gestión general'}</p>
                     {item.dispositionCategoryName && (
                       <p className="text-[10px] text-slate-500">{item.dispositionCategoryName}</p>
                     )}
                   </td>
                   <td className="px-3 py-2.5">
-                    <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-200">
+                    <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                       {PORTFOLIO_ACCOUNT_STATUS_LABELS[item.resultingStatus]}
                     </span>
                   </td>
-                  <td className="px-3 py-2.5 text-right font-semibold text-emerald-400">
+                  <td className="px-3 py-2.5 text-right font-semibold text-slate-900 dark:text-slate-100">
                     {item.promisedAmount ? formatCurrency(item.promisedAmount) : '—'}
                   </td>
-                  <td className="px-3 py-2.5 whitespace-nowrap text-amber-400">
+                  <td className="px-3 py-2.5 whitespace-nowrap text-slate-600 dark:text-slate-300">
                     {item.callbackScheduledAt ? formatDateTime(item.callbackScheduledAt) : '—'}
                   </td>
                   <td className="px-3 py-2.5 max-w-[220px]">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-slate-300">{item.notes}</span>
-                      <Eye className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                      <span className="truncate text-slate-600 dark:text-slate-300">{item.notes}</span>
+                      <Eye className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                     </div>
                   </td>
                 </tr>
@@ -1212,16 +1427,16 @@ export function ClientDetailPage() {
               type="button"
               disabled={intPage <= 1}
               onClick={() => setIntPage((p) => p - 1)}
-              className="rounded-lg border border-slate-700 px-3 py-1 text-xs disabled:opacity-40 cursor-pointer"
+              className="rounded-lg border border-slate-200 px-3 py-1 text-xs disabled:opacity-40 dark:border-slate-700 cursor-pointer"
             >
               Anterior
             </button>
-            <span className="text-xs text-slate-400">Página {intPage} de {totalIntPages}</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">Página {intPage} de {totalIntPages}</span>
             <button
               type="button"
               disabled={intPage >= totalIntPages}
               onClick={() => setIntPage((p) => p + 1)}
-              className="rounded-lg border border-slate-700 px-3 py-1 text-xs disabled:opacity-40 cursor-pointer"
+              className="rounded-lg border border-slate-200 px-3 py-1 text-xs disabled:opacity-40 dark:border-slate-700 cursor-pointer"
             >
               Siguiente
             </button>
@@ -1231,61 +1446,71 @@ export function ClientDetailPage() {
 
       {/* WIDE SLIDE-OVER DETAIL DRAWER FOR SELECTED INTERACTION */}
       {selectedInteraction && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs">
-          <div className="flex h-full w-full max-w-xl flex-col border-l border-slate-800 bg-slate-900 p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs">
+          <div className="flex h-full w-full max-w-xl flex-col border-l border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-4 dark:border-slate-800">
               <div>
-                <h3 className="text-lg font-bold text-white">Detalle de Gestión #{selectedInteraction.id}</h3>
-                <p className="text-xs text-slate-400">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Detalle de Gestión #{selectedInteraction.id}</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   {formatDateTime(selectedInteraction.actionDate)} · Cuenta {selectedInteraction.externalAccountNumber}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedInteraction(null)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer"
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             <div className="mt-5 flex-1 space-y-4 overflow-y-auto text-sm">
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl bg-slate-950 p-3">
-                  <p className="text-[11px] text-slate-400">Agente</p>
-                  <p className="font-semibold text-white">{selectedInteraction.agentName}</p>
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Agente</p>
+                  <p className="font-semibold text-slate-900 dark:text-white">{selectedInteraction.agentName}</p>
                 </div>
-                <div className="rounded-xl bg-slate-950 p-3">
-                  <p className="text-[11px] text-slate-400">Canal / Teléfono</p>
-                  <p className="font-semibold text-white">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Canal / Teléfono</p>
+                  <p className="font-semibold text-slate-900 dark:text-white">
                     {COLLECTION_CHANNEL_LABELS[selectedInteraction.channel]} · {selectedInteraction.phoneUsed ?? '—'}
                   </p>
                 </div>
-                <div className="rounded-xl bg-slate-950 p-3">
-                  <p className="text-[11px] text-slate-400">Tipificación</p>
-                  <p className="font-semibold text-sky-400">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Tipificación</p>
+                  <p className="font-semibold text-slate-900 dark:text-white">
                     {selectedInteraction.dispositionCategoryName ? `${selectedInteraction.dispositionCategoryName} → ` : ''}
                     {selectedInteraction.dispositionName ?? 'General'}
                   </p>
                 </div>
-                <div className="rounded-xl bg-slate-950 p-3">
-                  <p className="text-[11px] text-slate-400">Estado Resultante</p>
-                  <p className="font-semibold text-white">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Estado Resultante</p>
+                  <p className="font-semibold text-slate-900 dark:text-white">
                     {PORTFOLIO_ACCOUNT_STATUS_LABELS[selectedInteraction.resultingStatus]}
                   </p>
                 </div>
               </div>
               {selectedInteraction.promisedAmount && (
-                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5">
-                  <p className="text-xs font-bold text-emerald-400">Promesa Registrada</p>
-                  <p className="text-base font-bold text-white">
+                <div className="rounded-xl border border-slate-200 border-l-4 border-l-emerald-500 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-950">
+                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Promesa Registrada</p>
+                  <p className="text-base font-bold text-slate-900 dark:text-white">
                     {formatCurrency(selectedInteraction.promisedAmount)} — {selectedInteraction.promiseDate ? formatDate(selectedInteraction.promiseDate) : '—'}
                   </p>
                 </div>
               )}
-              <div className="rounded-xl border border-slate-800 bg-slate-950 p-4">
-                <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-slate-400">Observación Completa</p>
-                <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-200">{selectedInteraction.notes}</p>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950">
+                <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Observación Completa</p>
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-700 dark:text-slate-200">{selectedInteraction.notes}</p>
               </div>
+              {(selectedInteraction.callDurationSeconds || selectedInteraction.recordingUrl) && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2 dark:border-slate-800 dark:bg-slate-950">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Telefonía / Grabación {selectedInteraction.callDurationSeconds ? `(${selectedInteraction.callDurationSeconds}s)` : ''}
+                  </p>
+                  {selectedInteraction.recordingUrl && (
+                    <audio controls src={selectedInteraction.recordingUrl} className="w-full" />
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>

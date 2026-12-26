@@ -26,6 +26,11 @@ import {
 } from '@/features/attendance/hooks';
 import { AttendanceBreakType, BREAK_TYPE_LABELS } from '@/features/attendance/types';
 
+function parseUtcMs(iso: string): number {
+  const normalized = /([zZ]|[+-]\d{2}:?\d{2})$/.test(iso) ? iso : `${iso}Z`;
+  return new Date(normalized).getTime();
+}
+
 function formatTimer(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
   const hrs = Math.floor(safe / 3600);
@@ -65,18 +70,18 @@ export function CollectorAttendanceBar() {
 
   // Synchronize against server UTC clock so F5/reload never resets the timer
   const serverDriftMs = statusQuery.dataUpdatedAt
-    ? new Date(data.serverUtcNow).getTime() - statusQuery.dataUpdatedAt
+    ? parseUtcMs(data.serverUtcNow) - statusQuery.dataUpdatedAt
     : 0;
   const syncedNowMs = nowMs + serverDriftMs;
 
   const activeBreakSeconds = data.activeBreak
-    ? Math.max(0, Math.floor((syncedNowMs - new Date(data.activeBreak.startedAt).getTime()) / 1000))
+    ? Math.max(0, Math.floor((syncedNowMs - parseUtcMs(data.activeBreak.startedAt)) / 1000))
     : 0;
 
   const effectiveWorkSeconds = data.isClockedIn && data.clockInAt
     ? Math.max(
         0,
-        Math.floor((syncedNowMs - new Date(data.clockInAt).getTime()) / 1000) -
+        Math.floor((syncedNowMs - parseUtcMs(data.clockInAt)) / 1000) -
           data.completedBreakSeconds -
           activeBreakSeconds,
       )

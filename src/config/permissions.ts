@@ -15,12 +15,12 @@ const PLATFORM_AND_TENANT_ADMIN_ROLES: readonly AppRole[] = [
   AppRoles.Admin,
 ];
 
-const ADMIN_AND_SUPERVISOR_ROLES: readonly AppRole[] = [
-  ...PLATFORM_AND_TENANT_ADMIN_ROLES,
+const TENANT_ADMIN_ROLES: readonly AppRole[] = [AppRoles.TenantAdmin, AppRoles.Admin];
+
+const TENANT_ADMIN_AND_SUPERVISOR_ROLES: readonly AppRole[] = [
+  ...TENANT_ADMIN_ROLES,
   AppRoles.Supervisor,
 ];
-
-const TENANT_ADMIN_ROLES: readonly AppRole[] = [AppRoles.TenantAdmin, AppRoles.Admin];
 
 export const SecurityPolicies = {
   SuperAdminOnly: 'SuperAdminOnly',
@@ -45,42 +45,39 @@ export type SecurityPolicy = (typeof SecurityPolicies)[keyof typeof SecurityPoli
 
 /**
  * Exact 1:1 mirror of CreditFlow .NET 10 multi-tenant authorization policies in Program.cs.
+ * SuperAdmin (Backoffice) ONLY manages Tenants & Users — operational BPO modules are exclusively for tenant roles.
  */
 export const POLICY_ROLES: Record<SecurityPolicy, readonly AppRole[]> = {
   [SecurityPolicies.SuperAdminOnly]: [AppRoles.SuperAdmin],
-  [SecurityPolicies.AdminOnly]: PLATFORM_AND_TENANT_ADMIN_ROLES,
+  [SecurityPolicies.AdminOnly]: TENANT_ADMIN_ROLES,
   [SecurityPolicies.CanManageUsers]: PLATFORM_AND_TENANT_ADMIN_ROLES,
-  [SecurityPolicies.CanManageTeams]: ADMIN_AND_SUPERVISOR_ROLES,
-  [SecurityPolicies.CanViewTeamPerformance]: [...ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Analyst],
-  [SecurityPolicies.CanManagePortfolios]: ADMIN_AND_SUPERVISOR_ROLES,
-  [SecurityPolicies.CanViewAllPortfolios]: [...ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Analyst],
-  [SecurityPolicies.CanWorkAssignedPortfolio]: [...ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Collector],
-  [SecurityPolicies.CanManageCredits]: [...TENANT_ADMIN_ROLES, AppRoles.Supervisor, AppRoles.Analyst],
+  [SecurityPolicies.CanManageTeams]: TENANT_ADMIN_AND_SUPERVISOR_ROLES,
+  [SecurityPolicies.CanViewTeamPerformance]: [...TENANT_ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Analyst],
+  [SecurityPolicies.CanManagePortfolios]: TENANT_ADMIN_AND_SUPERVISOR_ROLES,
+  [SecurityPolicies.CanViewAllPortfolios]: [...TENANT_ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Analyst],
+  [SecurityPolicies.CanWorkAssignedPortfolio]: [...TENANT_ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Collector],
+  [SecurityPolicies.CanManageCredits]: [...TENANT_ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Analyst],
   [SecurityPolicies.CanRegisterPayments]: [
-    ...TENANT_ADMIN_ROLES,
-    AppRoles.Supervisor,
+    ...TENANT_ADMIN_AND_SUPERVISOR_ROLES,
     AppRoles.Analyst,
     AppRoles.Collector,
   ],
   [SecurityPolicies.CanManageCollections]: [
-    ...TENANT_ADMIN_ROLES,
-    AppRoles.Supervisor,
+    ...TENANT_ADMIN_AND_SUPERVISOR_ROLES,
     AppRoles.Collector,
   ],
   [SecurityPolicies.CanViewReports]: [
-    ...TENANT_ADMIN_ROLES,
-    AppRoles.Supervisor,
+    ...TENANT_ADMIN_AND_SUPERVISOR_ROLES,
     AppRoles.Analyst,
     AppRoles.Collector,
   ],
-  [SecurityPolicies.CanApproveOperations]: ADMIN_AND_SUPERVISOR_ROLES,
+  [SecurityPolicies.CanApproveOperations]: TENANT_ADMIN_AND_SUPERVISOR_ROLES,
   [SecurityPolicies.CanManageCardSales]: [
-    ...TENANT_ADMIN_ROLES,
-    AppRoles.Supervisor,
+    ...TENANT_ADMIN_AND_SUPERVISOR_ROLES,
     AppRoles.Collector,
   ],
-  [SecurityPolicies.CanExportReports]: [...ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Analyst],
-  [SecurityPolicies.CanManageWfm]: ADMIN_AND_SUPERVISOR_ROLES,
+  [SecurityPolicies.CanExportReports]: [...TENANT_ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Analyst],
+  [SecurityPolicies.CanManageWfm]: TENANT_ADMIN_AND_SUPERVISOR_ROLES,
 };
 
 export const ANALYST_MAX_LOAN_AMOUNT = 200_000;

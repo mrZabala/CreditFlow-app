@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertOctagon, CheckCircle2, DollarSign, Percent, RotateCcw, XCircle } from 'lucide-react';
@@ -177,7 +177,7 @@ export function CollectionsPage() {
 
       {tab === 'queue' && (
         <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-          <table className="min-w-full divide-y divide-slate-800 text-sm">
+          <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm">
             <thead className="bg-slate-50 dark:bg-slate-800/60">
               <tr>
                 <th className="px-4 py-3 text-left">Deudor / Cuenta</th>
@@ -188,7 +188,7 @@ export function CollectionsPage() {
                 <th className="px-4 py-3 text-right">Ficha 360°</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
               {queueAccounts.map((acc) => (
                 <tr key={acc.id}>
                   <td className="px-4 py-3">
@@ -238,16 +238,16 @@ export function CollectionsPage() {
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
                   payFilter === s
                     ? 'bg-[#2583EB] text-white'
-                    : 'border border-slate-700 text-slate-300'
+                    : 'border border-slate-200 dark:border-slate-700 text-slate-300'
                 }`}
               >
                 {PAYMENT_RECONCILIATION_LABELS[s]}
               </button>
             ))}
           </div>
-          <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900">
-            <table className="min-w-full divide-y divide-slate-800 text-sm">
-              <thead className="bg-slate-800/60">
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+              <thead className="bg-slate-50 dark:bg-slate-800/60">
                 <tr>
                   <th className="px-4 py-3 text-left">Recibo / Fecha</th>
                   <th className="px-4 py-3 text-left">Deudor / Cuenta</th>
@@ -256,7 +256,7 @@ export function CollectionsPage() {
                   <th className="px-4 py-3 text-right">Conciliación</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                 {payments.map((p) => (
                   <tr key={p.id}>
                     <td className="px-4 py-3">
@@ -315,8 +315,8 @@ export function CollectionsPage() {
       )}
 
       {tab === 'escalations' && canApprove && (
-        <div className="overflow-x-auto rounded-2xl border border-rose-500/30 bg-slate-900">
-          <table className="min-w-full divide-y divide-slate-800 text-sm">
+        <div className="overflow-x-auto rounded-2xl border border-rose-500/30 bg-white dark:bg-slate-900">
+          <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm">
             <thead className="bg-rose-950/30">
               <tr>
                 <th className="px-4 py-3 text-left">Deudor / Cuenta</th>
@@ -326,7 +326,7 @@ export function CollectionsPage() {
                 <th className="px-4 py-3 text-right">Acción Supervisor</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
               {escalations.map((esc) => (
                 <tr key={esc.id}>
                   <td className="px-4 py-3">
@@ -365,8 +365,8 @@ export function CollectionsPage() {
       )}
 
       {tab === 'approvals' && canApprove && (
-        <div className="overflow-x-auto rounded-2xl border border-amber-500/30 bg-slate-900">
-          <table className="min-w-full divide-y divide-slate-800 text-sm">
+        <div className="overflow-x-auto rounded-2xl border border-amber-500/30 bg-white dark:bg-slate-900">
+          <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm">
             <thead className="bg-amber-950/30">
               <tr>
                 <th className="px-4 py-3 text-left">Deudor / Cuenta</th>
@@ -377,11 +377,11 @@ export function CollectionsPage() {
                 <th className="px-4 py-3 text-right">Decisión</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
               {pendingPlans.map((plan) => (
                 <tr key={plan.id}>
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-white">{plan.debtorName}</p>
+                    <p className="font-semibold text-slate-900 dark:text-white">{plan.debtorName}</p>
                     <p className="text-xs text-slate-400">{plan.externalAccountNumber}</p>
                   </td>
                   <td className="px-4 py-3 text-xs">{plan.createdBy}</td>
@@ -424,17 +424,17 @@ export function CollectionsPage() {
 
       {rejectingId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-4">
-            <h3 className="text-lg font-bold text-white">Rechazar Pago Reportado</h3>
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Rechazar Pago Reportado</h3>
             <textarea
               rows={3}
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
               placeholder="Indica el motivo del rechazo (ej. comprobante ilegible o no reflejado en banco)..."
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-sm text-white"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 text-sm text-slate-900 dark:text-white"
             />
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setRejectingId(null)} className="rounded-xl border border-slate-700 px-4 py-2 text-sm text-slate-300 cursor-pointer">
+              <button type="button" onClick={() => setRejectingId(null)} className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm text-slate-300 cursor-pointer">
                 Cancelar
               </button>
               <button type="button" disabled={!rejectReason.trim() || rejectMutation.isPending} onClick={() => rejectMutation.mutate()} className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white cursor-pointer">

@@ -147,6 +147,7 @@ export const bpoApi = {
       newStatus: PortfolioAccountStatus;
       phoneUsed?: string;
       phoneStatusAtAction?: PhoneStatus;
+      callDurationSeconds?: number;
       dispositionCategoryId?: number;
       dispositionId?: number;
       callbackScheduledAt?: string;

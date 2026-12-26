@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { clsx } from 'clsx';
 import {
+  Award,
   BarChart3,
   Bell,
   Building2,
@@ -58,13 +59,29 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  // GENERAL
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, permission: null, section: 'core' },
+  // BACKOFFICE SAAS (Solo SuperAdmin)
+  {
+    to: '/tenants',
+    label: 'Empresas (Tenants)',
+    icon: Building2,
+    permission: SecurityPolicies.SuperAdminOnly,
+    section: 'admin',
+  },
+  // GENERAL (Operación CreditFlow — oculto en Backoffice SuperAdmin)
+  {
+    to: '/dashboard',
+    label: 'Dashboard',
+    icon: LayoutDashboard,
+    permission: null,
+    hideForRoles: [AppRoles.SuperAdmin],
+    section: 'core',
+  },
   {
     to: '/my-day',
     label: 'Mi Día / Cola',
     icon: CalendarClock,
     permission: SecurityPolicies.CanWorkAssignedPortfolio,
+    hideForRoles: [AppRoles.SuperAdmin],
     section: 'core',
   },
   // OPERACIONES
@@ -112,6 +129,13 @@ const NAV_ITEMS: NavItem[] = [
     section: 'admin',
   },
   {
+    to: '/enterprise',
+    label: 'Calidad y Comisiones',
+    icon: Award,
+    permission: SecurityPolicies.CanApproveOperations,
+    section: 'admin',
+  },
+  {
     to: '/teams',
     label: 'Equipos y Metas',
     icon: UsersRound,
@@ -130,13 +154,6 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Usuarios y Roles',
     icon: UserCog,
     permission: SecurityPolicies.CanManageUsers,
-    section: 'admin',
-  },
-  {
-    to: '/tenants',
-    label: 'Empresas (Tenants)',
-    icon: Building2,
-    permission: SecurityPolicies.SuperAdminOnly,
     section: 'admin',
   },
   {
@@ -284,7 +301,10 @@ export function AppLayout() {
         <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-2">
           {renderNavSection('General', 'core')}
           {renderNavSection('Operaciones', 'operations')}
-          {renderNavSection('Gestión y Control', 'admin')}
+          {renderNavSection(
+            user?.role === AppRoles.SuperAdmin ? 'Backoffice SaaS' : 'Gestión y Control',
+            'admin',
+          )}
         </nav>
 
         <div className="hidden border-t border-slate-200 p-3 lg:block dark:border-slate-800">
