@@ -240,14 +240,6 @@ function getRoleTheme(role?: string | null) {
         activeBtn: 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30',
         activeLink: 'bg-emerald-50 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-300',
       };
-    case AppRoles.Auditor:
-      return {
-        modeLabel: 'Modo Auditor (Solo Lectura)',
-        railBg: 'from-[#451A03] via-[#78350F] to-[#451A03]',
-        pillClass: 'bg-amber-500/15 text-amber-800 ring-amber-500/30 dark:text-amber-300',
-        activeBtn: 'bg-amber-500 text-white shadow-lg shadow-amber-500/30',
-        activeLink: 'bg-amber-50 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300',
-      };
     default:
       return {
         modeLabel: role === AppRoles.SuperAdmin ? 'Backoffice SaaS' : 'Modo Administrador',

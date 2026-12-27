@@ -187,7 +187,6 @@ export function AuditCenterPage() {
           <option value="TenantAdmin">Administrador</option>
           <option value="Supervisor">Supervisor</option>
           <option value="Collector">Agente</option>
-          <option value="Auditor">Auditor</option>
         </select>
         <div className="flex gap-1.5">
           <input

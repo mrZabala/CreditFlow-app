@@ -839,7 +839,7 @@ function AdminTeamPerformanceDashboard() {
 // ============================================================================
 // 3. ANALYST — INTELLIGENCE, RISK & QUALITY AUDIT DASHBOARD (BI)
 // ============================================================================
-function AnalystIntelligenceDashboard() {
+export function AnalystIntelligenceDashboard() {
   const summaryQuery = usePortfolioSummary(true);
   const agingQuery = useAgingReport(true);
   const clientsQuery = useClientsList(true);
@@ -1096,10 +1096,6 @@ export function DashboardPage() {
 
   if (user?.role === AppRoles.Collector) {
     return <CollectorGoalDashboard />;
-  }
-
-  if (user?.role === AppRoles.Analyst) {
-    return <AnalystIntelligenceDashboard />;
   }
 
   return <AdminTeamPerformanceDashboard />;

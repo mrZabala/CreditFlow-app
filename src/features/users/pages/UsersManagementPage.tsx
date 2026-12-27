@@ -78,7 +78,7 @@ export function UsersManagementPage() {
 
   const roleBadgeTone = (role: string) => {
     if (isAdminRole(role)) return 'purple';
-    if (role === AppRoles.Analyst) return 'info';
+    if (role === AppRoles.Supervisor) return 'info';
     return 'success';
   };
 
@@ -126,9 +126,9 @@ export function UsersManagementPage() {
               }}
             >
               <option value="">Todos los roles</option>
-              <option value={AppRoles.TenantAdmin}>TenantAdmin (Administrador)</option>
-              <option value={AppRoles.Analyst}>Analyst (Analista)</option>
-              <option value={AppRoles.Collector}>Collector (Gestor / Cobrador)</option>
+              <option value={AppRoles.TenantAdmin}>Administrador (TenantAdmin)</option>
+              <option value={AppRoles.Supervisor}>Supervisor</option>
+              <option value={AppRoles.Collector}>Agente (Collector)</option>
             </Select>
           </div>
 

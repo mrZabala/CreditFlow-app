@@ -3,9 +3,7 @@ export const AppRoles = {
   TenantAdmin: 'TenantAdmin',
   Admin: 'Admin', // Legacy alias mapped to TenantAdmin on backend
   Supervisor: 'Supervisor',
-  Analyst: 'Analyst',
   Collector: 'Collector',
-  Auditor: 'Auditor',
 } as const;
 
 export type AppRole = (typeof AppRoles)[keyof typeof AppRoles];
@@ -54,34 +52,19 @@ export const POLICY_ROLES: Record<SecurityPolicy, readonly AppRole[]> = {
   [SecurityPolicies.AdminOnly]: TENANT_ADMIN_ROLES,
   [SecurityPolicies.CanManageUsers]: PLATFORM_AND_TENANT_ADMIN_ROLES,
   [SecurityPolicies.CanManageTeams]: TENANT_ADMIN_AND_SUPERVISOR_ROLES,
-  [SecurityPolicies.CanViewTeamPerformance]: [...TENANT_ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Analyst, AppRoles.Auditor],
+  [SecurityPolicies.CanViewTeamPerformance]: TENANT_ADMIN_AND_SUPERVISOR_ROLES,
   [SecurityPolicies.CanManagePortfolios]: TENANT_ADMIN_AND_SUPERVISOR_ROLES,
-  [SecurityPolicies.CanViewAllPortfolios]: [...TENANT_ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Analyst, AppRoles.Auditor],
+  [SecurityPolicies.CanViewAllPortfolios]: TENANT_ADMIN_AND_SUPERVISOR_ROLES,
   [SecurityPolicies.CanWorkAssignedPortfolio]: [...TENANT_ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Collector],
-  [SecurityPolicies.CanManageCredits]: [...TENANT_ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Analyst],
-  [SecurityPolicies.CanRegisterPayments]: [
-    ...TENANT_ADMIN_AND_SUPERVISOR_ROLES,
-    AppRoles.Analyst,
-    AppRoles.Collector,
-  ],
-  [SecurityPolicies.CanManageCollections]: [
-    ...TENANT_ADMIN_AND_SUPERVISOR_ROLES,
-    AppRoles.Collector,
-  ],
-  [SecurityPolicies.CanViewReports]: [
-    ...TENANT_ADMIN_AND_SUPERVISOR_ROLES,
-    AppRoles.Analyst,
-    AppRoles.Collector,
-    AppRoles.Auditor,
-  ],
+  [SecurityPolicies.CanManageCredits]: TENANT_ADMIN_AND_SUPERVISOR_ROLES,
+  [SecurityPolicies.CanRegisterPayments]: [...TENANT_ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Collector],
+  [SecurityPolicies.CanManageCollections]: [...TENANT_ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Collector],
+  [SecurityPolicies.CanViewReports]: [...TENANT_ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Collector],
   [SecurityPolicies.CanApproveOperations]: TENANT_ADMIN_AND_SUPERVISOR_ROLES,
-  [SecurityPolicies.CanManageCardSales]: [
-    ...TENANT_ADMIN_AND_SUPERVISOR_ROLES,
-    AppRoles.Collector,
-  ],
-  [SecurityPolicies.CanExportReports]: [...TENANT_ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Analyst, AppRoles.Auditor],
+  [SecurityPolicies.CanManageCardSales]: [...TENANT_ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Collector],
+  [SecurityPolicies.CanExportReports]: TENANT_ADMIN_AND_SUPERVISOR_ROLES,
   [SecurityPolicies.CanManageWfm]: TENANT_ADMIN_AND_SUPERVISOR_ROLES,
-  [SecurityPolicies.CanViewAuditLogs]: [...TENANT_ADMIN_AND_SUPERVISOR_ROLES, AppRoles.Auditor],
+  [SecurityPolicies.CanViewAuditLogs]: TENANT_ADMIN_AND_SUPERVISOR_ROLES,
 };
 
 export const ANALYST_MAX_LOAN_AMOUNT = 200_000;
@@ -114,7 +97,6 @@ export function getDefaultRouteForRole(subject: RoleSubject): string {
   if (!role) return '/dashboard';
   if (role.toLowerCase() === AppRoles.SuperAdmin.toLowerCase()) return '/tenants';
   if (role.toLowerCase() === AppRoles.Collector.toLowerCase()) return '/my-day';
-  if (role.toLowerCase() === AppRoles.Auditor.toLowerCase()) return '/audit';
   return '/dashboard';
 }
 
@@ -128,12 +110,8 @@ export function formatRoleLabel(role: string | null | undefined): string {
       return 'Administrador';
     case AppRoles.Supervisor:
       return 'Supervisor';
-    case AppRoles.Analyst:
-      return 'Analista';
     case AppRoles.Collector:
       return 'Agente';
-    case AppRoles.Auditor:
-      return 'Auditor';
     default:
       return role;
   }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -575,6 +576,7 @@ export function SupervisorCrmPage() {
                   <th className="px-3 py-3">Estado</th>
                   <th className="px-3 py-3">Agente</th>
                   <th className="px-3 py-3">Últ. Gestión</th>
+                  <th className="px-3 py-3 text-right">Caso</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -610,6 +612,23 @@ export function SupervisorCrmPage() {
                       <td className="px-3 py-2.5">{PORTFOLIO_ACCOUNT_STATUS_LABELS[a.status] ?? a.status}</td>
                       <td className="px-3 py-2.5">{a.assignedCollectorName || <span className="text-amber-500">Sin asignar</span>}</td>
                       <td className="px-3 py-2.5 text-slate-400">{a.lastActionDate ? formatDate(a.lastActionDate) : 'Nunca'}</td>
+                      <td className="px-3 py-2.5 text-right">
+                        {a.clientId ? (
+                          <Link
+                            to={`/clients/${a.clientId}`}
+                            className="inline-flex items-center rounded-lg bg-[#2583EB]/10 px-2.5 py-1 text-[11px] font-bold text-[#2583EB] hover:bg-[#2583EB] hover:text-white transition"
+                          >
+                            Gestionar →
+                          </Link>
+                        ) : (
+                          <Link
+                            to="/collections"
+                            className="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300"
+                          >
+                            Ver
+                          </Link>
+                        )}
+                      </td>
                     </tr>
                   );
                 })}

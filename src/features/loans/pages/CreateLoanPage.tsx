@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, ArrowLeft, Calculator, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { ANALYST_MAX_LOAN_AMOUNT, AppRoles } from '@/config/permissions';
+import { ANALYST_MAX_LOAN_AMOUNT } from '@/config/permissions';
 import { isApiError } from '@/lib/errorNormalizer';
 import {
   addMonthsToDateInput,
@@ -34,7 +34,7 @@ export function CreateLoanPage() {
 
   const clientsQuery = useClientsList();
   const productsQuery = useLoanProducts(true);
-  const approvalLimitQuery = useLoanApprovalLimit(user?.role === AppRoles.Analyst);
+  const approvalLimitQuery = useLoanApprovalLimit(false);
   const simulateMutation = useSimulateLoan();
   const createMutation = useCreateLoan();
 
@@ -73,8 +73,9 @@ export function CreateLoanPage() {
     [productsQuery.data, selectedProductId],
   );
 
-  const isAnalystOverLimit =
-    user?.role === AppRoles.Analyst && Number(principalAmount) > analystMaxApprovalAmount;
+  const isAnalystOverLimit = false;
+  void user;
+  void analystMaxApprovalAmount;
 
   const handleSimulate = async () => {
     setServerError(null);
