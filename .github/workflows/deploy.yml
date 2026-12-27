@@ -32,7 +32,7 @@ jobs:
             echo "::error::Faltan los secrets COOLIFY_WEBHOOK_URL o COOLIFY_API_TOKEN en GitHub."
             exit 1
           fi
-          curl -fsSL -X GET "$COOLIFY_WEBHOOK_URL" \
+          curl -fsSL -X POST "$COOLIFY_WEBHOOK_URL" \
             -H "Authorization: Bearer $COOLIFY_API_TOKEN"
           echo ""
           echo "Deploy disparado en Coolify correctamente."
