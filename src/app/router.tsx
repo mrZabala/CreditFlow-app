@@ -35,6 +35,8 @@ import { AssignmentPage } from '@/features/assignment/pages/AssignmentPage';
 import { EnterpriseHubPage } from '@/features/enterprise/pages/EnterpriseHubPage';
 import { DebtorPortalPage } from '@/features/enterprise/pages/DebtorPortalPage';
 import { LegalCollectionsPage } from '@/features/legal/pages/LegalCollectionsPage';
+import { SupervisorCrmPage } from '@/features/supervisor/pages/SupervisorCrmPage';
+import { AuditCenterPage } from '@/features/audit/pages/AuditCenterPage';
 
 function RoleHomeRedirect() {
   const { user } = useAuth();
@@ -116,6 +118,22 @@ export function AppRoutes() {
           element={
             <ProtectedRoute requiredPermission={SecurityPolicies.CanApproveOperations}>
               <LegalCollectionsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/supervisor-crm"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanViewAllPortfolios}>
+              <SupervisorCrmPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/audit"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanViewAuditLogs}>
+              <AuditCenterPage />
             </ProtectedRoute>
           }
         />

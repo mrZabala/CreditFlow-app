@@ -20,6 +20,8 @@ import {
   PanelLeftOpen,
   PhoneCall,
   Settings,
+  ShieldAlert,
+  ShieldCheck,
   Shuffle,
   Sun,
   UserCog,
@@ -87,6 +89,13 @@ const NAV_ITEMS: NavItem[] = [
   },
   // OPERACIONES
   {
+    to: '/supervisor-crm',
+    label: 'Centro Supervisor',
+    icon: ShieldCheck,
+    permission: SecurityPolicies.CanViewAllPortfolios,
+    section: 'operations',
+  },
+  {
     to: '/portfolios',
     label: 'Carteras y Data',
     icon: FolderKanban,
@@ -141,6 +150,13 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Legal y Reglas',
     icon: Gavel,
     permission: SecurityPolicies.CanApproveOperations,
+    section: 'admin',
+  },
+  {
+    to: '/audit',
+    label: 'Auditoría General',
+    icon: ShieldAlert,
+    permission: SecurityPolicies.CanViewAuditLogs,
     section: 'admin',
   },
   {
