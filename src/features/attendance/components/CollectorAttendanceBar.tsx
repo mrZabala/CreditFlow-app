@@ -68,7 +68,6 @@ export function CollectorAttendanceBar() {
   const data = statusQuery.data;
   if (!data) return null;
 
-  // Synchronize against server UTC clock so F5/reload never resets the timer
   const serverDriftMs = statusQuery.dataUpdatedAt
     ? parseUtcMs(data.serverUtcNow) - statusQuery.dataUpdatedAt
     : 0;
@@ -177,7 +176,7 @@ export function CollectorAttendanceBar() {
 
   return (
     <>
-      {/* 1. Persistent Top Operational Status Bar */}
+
       <div className="border-b border-slate-200/80 bg-[#092B59] px-4 py-2 text-white dark:border-slate-800">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex flex-wrap items-center gap-3">
@@ -253,7 +252,6 @@ export function CollectorAttendanceBar() {
         </div>
       </div>
 
-      {/* 2. Mandatory Clock-In Blocking Gate (Collector cannot work before Clock-In) */}
       {!data.isClockedIn && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#092B59]/85 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl border border-white/10 bg-white p-6 text-center shadow-2xl dark:bg-slate-900 space-y-5">
@@ -300,7 +298,6 @@ export function CollectorAttendanceBar() {
         </div>
       )}
 
-      {/* 3. Mandatory Active Break Blocking Overlay */}
       {data.isClockedIn && data.hasActiveBreak && data.activeBreak && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-2xl dark:border-slate-800 dark:bg-slate-900 space-y-5">
@@ -351,7 +348,6 @@ export function CollectorAttendanceBar() {
         </div>
       )}
 
-      {/* 4. Reason Modal for TechnicalIssue / Other / Early Clock-Out */}
       <Modal
         open={Boolean(reasonModal)}
         onClose={() => setReasonModal(null)}

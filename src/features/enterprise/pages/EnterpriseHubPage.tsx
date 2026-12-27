@@ -28,7 +28,6 @@ export function EnterpriseHubPage() {
   const [tab, setTab] = useState<HubTab>('reconcile');
   const { data: banks = [] } = useBanks();
 
-  // Reconcile & Export
   const [exportBankId, setExportBankId] = useState<string>('');
   const [recResult, setRecResult] = useState<BatchReconciliationResultDto | null>(null);
   const reconcileMutation = useMutation({
@@ -41,7 +40,6 @@ export function EnterpriseHubPage() {
     onError: (err: Error) => toast.error(err.message || 'Error al procesar archivo bancario.'),
   });
 
-  // QA
   const { data: qaCandidates = [] } = useQuery({
     queryKey: ['enterprise', 'qa-candidates'],
     queryFn: enterpriseApi.getQaCandidates,
@@ -79,7 +77,6 @@ export function EnterpriseHubPage() {
     onError: (err: Error) => toast.error(err.message || 'Error al guardar QA.'),
   });
 
-  // Commissions
   const now = new Date();
   const defaultFrom = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
   const defaultTo = now.toISOString().slice(0, 10);
@@ -198,7 +195,7 @@ export function EnterpriseHubPage() {
 
       {tab === 'reconcile' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {/* Batch Bank Reconciliation */}
+
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
             <h2 className="text-base font-bold text-slate-900 dark:text-white">Conciliación Automática por Archivo del Banco</h2>
             <p className="text-xs text-slate-400">
@@ -230,7 +227,6 @@ export function EnterpriseHubPage() {
             )}
           </div>
 
-          {/* Bank Return Export */}
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
             <h2 className="text-base font-bold text-slate-900 dark:text-white">Exportar Archivo de Retorno al Banco (CSV)</h2>
             <p className="text-xs text-slate-400">
@@ -383,7 +379,7 @@ export function EnterpriseHubPage() {
 
       {tab === 'commissions' && (
         <div className="space-y-6">
-          {/* Calculated Payroll */}
+
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
@@ -464,7 +460,6 @@ export function EnterpriseHubPage() {
             </div>
           </div>
 
-          {/* Closed Settlements History */}
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               Histórico de Cortes Cerrados ({settlements.length})
@@ -511,7 +506,6 @@ export function EnterpriseHubPage() {
             )}
           </div>
 
-          {/* Rules */}
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">Reglas de Comisión por Tramo de Mora</h3>
             {canManageCommissionRules && (

@@ -57,7 +57,7 @@ export function AdminGovernanceWidgets() {
   return (
     <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Pending Discount Approvals */}
+
         <Card>
           <CardHeader
             title={`Aprobaciones de Descuentos Pendientes (${approvals.length})`}
@@ -134,7 +134,6 @@ export function AdminGovernanceWidgets() {
           )}
         </Card>
 
-        {/* Stale Cases (Aging without recent contact) */}
         <Card>
           <CardHeader
             title={`Casos Estancados · Sin Contacto Reciente (${staleCases.length})`}
@@ -182,7 +181,6 @@ export function AdminGovernanceWidgets() {
         </Card>
       </div>
 
-      {/* Audit Log */}
       <Card>
         <CardHeader
           title="Bitácora de Auditoría Operativa"

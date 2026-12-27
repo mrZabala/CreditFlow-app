@@ -54,7 +54,7 @@ export function setSession(session: StoredSession): void {
   try {
     storage.setItem(SESSION_KEY, JSON.stringify(session));
   } catch {
-    // Ignore storage quota errors; in-memory session remains active
+
   }
 }
 
@@ -71,7 +71,7 @@ export function clearSession(): void {
   try {
     storage.removeItem(SESSION_KEY);
   } catch {
-    // Ignore storage errors
+
   }
 }
 
@@ -113,7 +113,7 @@ export function getStoredTheme(): ThemeMode {
     if (saved === 'light' || saved === 'dark') return saved;
     if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) return 'dark';
   } catch {
-    // Ignore
+
   }
   return 'light';
 }
@@ -122,6 +122,6 @@ export function setStoredTheme(theme: ThemeMode): void {
   try {
     window.localStorage.setItem(THEME_KEY, theme);
   } catch {
-    // Ignore
+
   }
 }

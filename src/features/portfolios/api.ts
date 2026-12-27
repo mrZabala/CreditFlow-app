@@ -54,12 +54,12 @@ export function saveLocalMappingTemplate(
   const existing = getLocalMappingTemplates();
   const next: PortfolioMappingTemplateDto = {
     ...template,
-    id: -Date.now(), // Negative ID distinguishes local presets from server templates
+    id: -Date.now(),
   };
   try {
     window.localStorage.setItem(LOCAL_TEMPLATES_KEY, JSON.stringify([next, ...existing]));
   } catch {
-    // Ignore quota errors
+
   }
   return next;
 }
@@ -76,7 +76,7 @@ export const portfoliosApi = {
   previewFile: async (file: File): Promise<PortfolioPreviewResponseDto> => {
     const formData = new FormData();
     formData.append('file', file);
-    // Content-Type is removed automatically by Axios interceptor so browser attaches boundary
+
     const { data } = await apiClient.post<PortfolioPreviewResponseDto>(
       '/portfolios/preview',
       formData,

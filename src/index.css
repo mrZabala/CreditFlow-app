@@ -3,7 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* CreditFlow Fintech Enterprise Premium Palette */
+
   --color-cf-navy: #092B59;
   --color-cf-deep: #124A91;
   --color-cf-action: #2583EB;
@@ -11,7 +11,6 @@
   --color-cf-soft: #EAF3FC;
   --color-cf-canvas: #F5F7FA;
 
-  /* Semantic accents */
   --color-cf-crimson: #CE1126;
   --color-cf-turquoise: #0098A6;
   --color-cf-gold: #F2A900;
@@ -49,7 +48,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Ergonomic flat solid elevation (zero glare / halation) */
 .cf-card-shadow {
   box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
 }
@@ -58,7 +56,6 @@
   box-shadow: none;
 }
 
-/* Minimal enterprise scrollbars */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;

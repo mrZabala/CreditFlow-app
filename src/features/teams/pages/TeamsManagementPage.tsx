@@ -124,7 +124,6 @@ export function TeamsManagementPage() {
                   }
                 />
 
-                {/* Team goal progress */}
                 <div className="space-y-3 rounded-xl bg-slate-50 p-4 dark:bg-slate-950">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="font-semibold text-slate-600 dark:text-slate-300">
@@ -161,7 +160,6 @@ export function TeamsManagementPage() {
                   </div>
                 </div>
 
-                {/* Team members live performance */}
                 <div className="mt-4 space-y-2">
                   <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                     Rendimiento por gestor

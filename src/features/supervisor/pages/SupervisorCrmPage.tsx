@@ -81,7 +81,6 @@ export function SupervisorCrmPage() {
 
   const [tab, setTab] = useState<'validate' | 'manage' | 'assign'>(canManage ? 'validate' : 'manage');
 
-  // Tab 1: 2-phase validation & upload
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [validation, setValidation] = useState<ValidationResult | null>(null);
   const [batchName, setBatchName] = useState('');
@@ -147,7 +146,6 @@ export function SupervisorCrmPage() {
     URL.revokeObjectURL(url);
   };
 
-  // Batches dropdown
   const batchesQuery = useQuery({
     queryKey: ['portfolios-list-simple'],
     queryFn: async () => {
@@ -158,7 +156,6 @@ export function SupervisorCrmPage() {
     },
   });
 
-  // Tab 2: Portfolio management filters & bulk actions
   const [batchId, setBatchId] = useState('');
   const [dpdBucket, setDpdBucket] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -223,7 +220,6 @@ export function SupervisorCrmPage() {
     onError: (err: any) => toast.error(err?.message || 'Error en acción masiva.'),
   });
 
-  // Tab 3: Assign by DPD bucket
   const [assignBatchId, setAssignBatchId] = useState('');
   const [assignBucket, setAssignBucket] = useState('0-30');
   const [assignStrategy, setAssignStrategy] = useState('BalancedByAmount');
@@ -263,7 +259,6 @@ export function SupervisorCrmPage() {
         </p>
       </div>
 
-      {/* Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
         {canManage && (
           <button
@@ -298,7 +293,6 @@ export function SupervisorCrmPage() {
         )}
       </div>
 
-      {/* TAB 1: VALIDATE & IMPORT */}
       {tab === 'validate' && canManage && (
         <div className="space-y-5">
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
@@ -391,7 +385,6 @@ export function SupervisorCrmPage() {
                   </div>
                 </div>
 
-                {/* Confirm Materialization */}
                 <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 space-y-3 text-xs">
                   <p className="font-bold text-slate-900 dark:text-white">Paso 2: Aprobar Conteo y Confirmar Carga</p>
                   <input
@@ -433,7 +426,6 @@ export function SupervisorCrmPage() {
         </div>
       )}
 
-      {/* TAB 2: PORTFOLIO MANAGEMENT */}
       {tab === 'manage' && (
         <div className="space-y-4">
           {kpis && (
@@ -466,7 +458,6 @@ export function SupervisorCrmPage() {
             </div>
           )}
 
-          {/* Filters */}
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 grid grid-cols-1 gap-2.5 sm:grid-cols-6 text-xs">
             <input
               value={search}
@@ -536,7 +527,6 @@ export function SupervisorCrmPage() {
             </div>
           </div>
 
-          {/* Bulk Action Bar */}
           {canManage && selectedIds.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#2583EB]/40 bg-[#2583EB]/10 p-3 text-xs">
               <span className="font-bold text-[#2583EB]">{selectedIds.length} cuenta(s) seleccionada(s)</span>
@@ -583,7 +573,6 @@ export function SupervisorCrmPage() {
             </div>
           )}
 
-          {/* Table */}
           <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
             <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-xs">
               <thead className="bg-slate-50 dark:bg-slate-950 text-left text-slate-500">
@@ -670,7 +659,6 @@ export function SupervisorCrmPage() {
         </div>
       )}
 
-      {/* TAB 3: ASSIGN BY DPD BUCKET */}
       {tab === 'assign' && canManage && (
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
           <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">

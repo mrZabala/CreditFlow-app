@@ -321,7 +321,6 @@ export function CreateLoanPage() {
           </form>
         </Card>
 
-        {/* Live Simulation Preview */}
         <Card className="lg:col-span-7">
           <CardHeader
             title="Vista previa del cronograma"

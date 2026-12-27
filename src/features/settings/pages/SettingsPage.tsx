@@ -39,7 +39,6 @@ export function SettingsPage() {
   });
   const [settingDrafts, setSettingDrafts] = useState<Record<string, string>>({});
 
-  // Bank form
   const [bankCode, setBankCode] = useState('');
   const [bankName, setBankName] = useState('');
   const [bankCurrency, setBankCurrency] = useState('DOP');
@@ -60,7 +59,6 @@ export function SettingsPage() {
     onError: (err: Error) => toast.error(err.message),
   });
 
-  // Card form (full configurable fields)
   const [cardBankId, setCardBankId] = useState('');
   const [cardCode, setCardCode] = useState('');
   const [cardName, setCardName] = useState('');
@@ -93,7 +91,6 @@ export function SettingsPage() {
     onError: (err: Error) => toast.error(err.message),
   });
 
-  // Dispositions CRUD
   const [catCode, setCatCode] = useState('');
   const [catName, setCatName] = useState('');
   const [catScope, setCatScope] = useState<DispositionScope>(DispositionScope.Collection);
@@ -140,7 +137,6 @@ export function SettingsPage() {
     onError: (err: Error) => toast.error(err.message),
   });
 
-  // Template form (with scope & subject)
   const [tplCode, setTplCode] = useState('');
   const [tplName, setTplName] = useState('');
   const [tplChannel, setTplChannel] = useState<ContactTemplateChannel>(ContactTemplateChannel.WhatsApp);
@@ -214,7 +210,6 @@ export function SettingsPage() {
         })}
       </div>
 
-      {/* BANKS */}
       {tab === 'banks' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-4">
@@ -258,7 +253,6 @@ export function SettingsPage() {
         </div>
       )}
 
-      {/* CARDS */}
       {tab === 'cards' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-4">
@@ -316,7 +310,6 @@ export function SettingsPage() {
         </div>
       )}
 
-      {/* DISPOSITIONS FULL CRUD */}
       {tab === 'dispositions' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-4">
@@ -387,7 +380,6 @@ export function SettingsPage() {
         </div>
       )}
 
-      {/* TEMPLATES */}
       {tab === 'templates' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-4">
@@ -440,7 +432,6 @@ export function SettingsPage() {
         </div>
       )}
 
-      {/* SYSTEM SETTINGS */}
       {tab === 'system' && (
         <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 space-y-3">
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">Parámetros Operativos del Tenant</h2>

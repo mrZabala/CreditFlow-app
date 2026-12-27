@@ -10,7 +10,7 @@ export function createQueryClient(): QueryClient {
         refetchOnWindowFocus: false,
         retry: (failureCount, error) => {
           if (isApiError(error)) {
-            // Do not retry client errors (4xx) or canceled requests
+
             if (error.status >= 400 && error.status < 500) return false;
             if (error.code === 'ERR_CANCELED') return false;
           }

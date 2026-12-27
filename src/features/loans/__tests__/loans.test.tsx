@@ -10,15 +10,12 @@ describe('Loans module', () => {
     seedAuthenticatedUser();
     renderWithProviders(<CreateLoanPage />, { initialEntries: ['/loans/new'] });
 
-    // Wait for clients & products selects to load
     expect(await screen.findByText(/juan pérez/i)).toBeInTheDocument();
     expect(await screen.findByText(/préstamo personal/i)).toBeInTheDocument();
 
-    // Submit empty selects -> validation error
     await user.click(screen.getByRole('button', { name: /crear préstamo/i }));
     expect(await screen.findByText('Selecciona un cliente.')).toBeInTheDocument();
 
-    // Select client and product then simulate
     await user.selectOptions(screen.getByLabelText(/^cliente/i), '1');
     await user.selectOptions(screen.getByLabelText(/producto crediticio/i), '1');
     await user.click(screen.getByRole('button', { name: /simular cronograma/i }));

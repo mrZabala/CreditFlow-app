@@ -19,7 +19,6 @@ describe('Portfolios import, equal split, and Collector My Portfolio work queue'
 
     expect(await screen.findByText(/tarjetas vencidas popular dic 2026/i)).toBeInTheDocument();
 
-    // Open import wizard
     await user.click(screen.getByRole('button', { name: /importar cartera/i }));
 
     await user.type(screen.getByLabelText(/banco \/ entidad \/ comercio cedente/i), 'Banco BHD');
@@ -31,23 +30,21 @@ describe('Portfolios import, equal split, and Collector My Portfolio work queue'
     const fileInput = screen.getByLabelText(/archivo de cartera/i);
     await user.upload(fileInput, file);
 
-    // Step 1 -> Step 2 (Analyze & Count + Universal Column Mapper)
     await user.click(screen.getByRole('button', { name: /analizar y contar data/i }));
     const dialog = screen.getByRole('dialog');
     expect(await within(dialog).findByText(/registros detectados/i)).toBeInTheDocument();
     expect(within(dialog).getByText('103')).toBeInTheDocument();
     expect(within(dialog).getByText('100')).toBeInTheDocument();
-    // Unmapped extra columns from the bank are preserved dynamically as badges
+
     expect(within(dialog).getByText('Sucursal', { selector: 'span' })).toBeInTheDocument();
     expect(within(dialog).getByText('Oficial', { selector: 'span' })).toBeInTheDocument();
 
-    // Step 2 -> Step 3 (Select Collectors & Equal Split)
     await user.click(screen.getByRole('button', { name: /continuar a asignación/i }));
     expect(await screen.findByText('Carlos Gestor')).toBeInTheDocument();
     expect(screen.getByText('Laura Cobros')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /seleccionar todos/i }));
-    // 100 valid rows / 2 collectors = +50 each
+
     expect(screen.getAllByText('+50')).toHaveLength(2);
 
     await user.click(screen.getByRole('button', { name: /importar y dividir \(2 gestores\)/i }));
@@ -76,7 +73,7 @@ describe('Portfolios import, equal split, and Collector My Portfolio work queue'
 
     await user.click(screen.getByRole('button', { name: /gestionar/i }));
     expect(await screen.findByText(/gestionar cuenta · luis mejía/i)).toBeInTheDocument();
-    // Dynamic bank-specific extra fields are displayed to the collector
+
     expect(screen.getByText('Churchill')).toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/monto prometido/i), '25000');

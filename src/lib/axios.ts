@@ -41,11 +41,6 @@ function notifyServiceUnavailable(): void {
   serviceUnavailableListeners.forEach((listener) => listener());
 }
 
-/**
- * Note on CORS & cookies:
- * CreditFlow backend configures CORS with AllowAnyOrigin() and returns JWT + refreshToken in JSON body
- * (not HttpOnly cookies). Therefore withCredentials is intentionally false.
- */
 export const apiClient = axios.create({
   baseURL: getApiBaseUrl(),
   headers: {
@@ -55,7 +50,6 @@ export const apiClient = axios.create({
   timeout: 30_000,
 });
 
-// Separate client without interceptors for refresh token calls to avoid infinite loops
 const refreshClient = axios.create({
   baseURL: getApiBaseUrl(),
   headers: {
@@ -97,7 +91,7 @@ apiClient.interceptors.request.use(
     if (token && !config.headers.Authorization) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-    // For multipart FormData uploads, let the browser set Content-Type with its boundary
+
     if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
       delete config.headers['Content-Type'];
     }

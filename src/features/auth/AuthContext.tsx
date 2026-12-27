@@ -52,7 +52,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.clear();
   }, [queryClient]);
 
-  // Listen to 401 refresh failures from Axios interceptor
   useEffect(() => {
     return onSessionExpired(() => {
       clearLocalAuth();
@@ -60,7 +59,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, [clearLocalAuth]);
 
-  // Hydrate and validate persisted session on app load
   useEffect(() => {
     const existing = getSession();
     if (!existing) {
@@ -129,7 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await authApi.revoke(refreshToken);
       }
     } catch {
-      // Even if revoke fails (expired token or network), clear local session
+
     } finally {
       clearLocalAuth();
     }

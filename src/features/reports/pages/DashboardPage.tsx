@@ -72,9 +72,6 @@ import {
 const RISK_COLORS = ['#2583EB', '#F2A900', '#CE1126', '#94A3B8'];
 const STATUS_COLORS = ['#94A3B8', '#124A91', '#2583EB', '#CE1126', '#092B59', '#F2A900'];
 
-// ============================================================================
-// 1. COLLECTOR (GESTOR) PERSONAL GOAL DASHBOARD
-// ============================================================================
 function CollectorGoalDashboard() {
   const { user } = useAuth();
   const mySummaryQuery = useMyPortfolioSummary();
@@ -142,7 +139,7 @@ function CollectorGoalDashboard() {
         />
       ) : (
         <>
-          {/* Hero Goal Banner — Fintech Corporate Navy */}
+
           <div className="rounded-xl bg-gradient-to-r from-[#092B59] to-[#124A91] p-6 text-white cf-card-shadow">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="space-y-1">
@@ -200,7 +197,6 @@ function CollectorGoalDashboard() {
             </div>
           </div>
 
-          {/* Personal Coverage KPIs */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Card>
               <div className="flex items-center justify-between">
@@ -265,7 +261,6 @@ function CollectorGoalDashboard() {
             </Card>
           </div>
 
-          {/* 6-State Case Lifecycle Breakdown */}
           <Card>
             <CardHeader
               title="Distribución de Mis Casos por Estado"
@@ -293,7 +288,6 @@ function CollectorGoalDashboard() {
             </div>
           </Card>
 
-          {/* Upcoming / Overdue Payment Plan Installment Alerts */}
           {(summary?.upcomingPlanInstallments?.length ?? 0) > 0 && (
             <Card>
               <CardHeader
@@ -346,7 +340,6 @@ function CollectorGoalDashboard() {
         </>
       )}
 
-      {/* Collector's Overdue Promises */}
       <Card>
         <CardHeader
           title={`Mis Promesas Vencidas (${overduePromisesQuery.data?.length ?? 0})`}
@@ -395,9 +388,6 @@ function CollectorGoalDashboard() {
   );
 }
 
-// ============================================================================
-// 2. ADMIN — TEAM PERFORMANCE & PORTFOLIO COMMAND CENTER
-// ============================================================================
 function AdminTeamPerformanceDashboard() {
   const [view, setView] = useState<'teams' | 'finance'>('teams');
   const [goalTarget, setGoalTarget] = useState<CollectorGoalTarget | null>(null);
@@ -467,7 +457,6 @@ function AdminTeamPerformanceDashboard() {
         }
       />
 
-      {/* Admin View Switcher */}
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2 dark:border-slate-800">
         <button
           type="button"
@@ -580,7 +569,6 @@ function AdminTeamPerformanceDashboard() {
               </Card>
             </div>
 
-            {/* Chart: Meta vs Recolectado por Equipo */}
             <div className="grid gap-6 lg:grid-cols-12">
               <Card className="lg:col-span-7">
                 <CardHeader
@@ -655,7 +643,6 @@ function AdminTeamPerformanceDashboard() {
               </Card>
             </div>
 
-            {/* Individual Collector Collection Table */}
             <Card padding={false} className="overflow-hidden">
               <div className="p-5 pb-3">
                 <CardHeader
@@ -760,7 +747,7 @@ function AdminTeamPerformanceDashboard() {
           </>
         )
       ) : (
-        /* Admin Finance & Credit Tab */
+
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Card>
@@ -836,9 +823,6 @@ function AdminTeamPerformanceDashboard() {
   );
 }
 
-// ============================================================================
-// 3. ANALYST — INTELLIGENCE, RISK & QUALITY AUDIT DASHBOARD (BI)
-// ============================================================================
 export function AnalystIntelligenceDashboard() {
   const summaryQuery = usePortfolioSummary(true);
   const agingQuery = useAgingReport(true);
@@ -877,7 +861,6 @@ export function AnalystIntelligenceDashboard() {
       .filter((item) => item.value > 0);
   }, [loansQuery.data]);
 
-  // Early-warning radar: collectors below 50% of goal with <= 10 days remaining
   const atRiskCollectors = useMemo(() => {
     return (teamPerfQuery.data?.collectors ?? []).filter(
       (c) =>
@@ -965,7 +948,6 @@ export function AnalystIntelligenceDashboard() {
         </Card>
       </div>
 
-      {/* Early Warning Risk Radar */}
       {atRiskCollectors.length > 0 && (
         <Card className="border-amber-200 bg-amber-50/50 dark:border-amber-900/50 dark:bg-amber-950/20">
           <CardHeader
@@ -998,7 +980,6 @@ export function AnalystIntelligenceDashboard() {
         </Card>
       )}
 
-      {/* Charts: Aging + Client Risk + Loan Status */}
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-7">
           <CardHeader
@@ -1062,9 +1043,6 @@ export function AnalystIntelligenceDashboard() {
   );
 }
 
-// ============================================================================
-// ENTRYPOINT — STRICT ROLE-BASED DASHBOARD DISPATCHER
-// ============================================================================
 export function DashboardPage() {
   const { user } = useAuth();
 

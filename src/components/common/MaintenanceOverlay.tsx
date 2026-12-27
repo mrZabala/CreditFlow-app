@@ -26,7 +26,7 @@ export function MaintenanceOverlay() {
         return;
       }
     } catch {
-      // Still unavailable
+
     } finally {
       setChecking(false);
       setCountdown(15);

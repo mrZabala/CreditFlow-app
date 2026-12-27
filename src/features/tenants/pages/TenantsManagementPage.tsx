@@ -179,7 +179,6 @@ export function TenantsManagementPage() {
         }
       />
 
-      {/* Global SaaS KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <div className="flex items-center justify-between">
@@ -318,7 +317,6 @@ export function TenantsManagementPage() {
         </Card>
       )}
 
-      {/* Modal: Create New Tenant + Atomic Initial TenantAdmin */}
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
@@ -463,7 +461,6 @@ export function TenantsManagementPage() {
         </form>
       </Modal>
 
-      {/* Modal: Edit Plan & MaxUsers */}
       <Modal
         open={Boolean(editingTenant)}
         onClose={() => setEditingTenant(null)}

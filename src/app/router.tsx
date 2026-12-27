@@ -46,7 +46,7 @@ function RoleHomeRedirect() {
 export function AppRoutes() {
   return (
     <Routes>
-      {/* Public Auth, Debtor Autopayment Portal & Company Onboarding Routes */}
+
       <Route path="/login" element={<LoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -54,7 +54,6 @@ export function AppRoutes() {
       <Route path="/onboard" element={<TenantOnboardPage />} />
       <Route path="/register" element={<Navigate to="/login" replace />} />
 
-      {/* Protected Enterprise Routes with Strict Role Boundaries */}
       <Route
         element={
           <ProtectedRoute>
@@ -72,7 +71,6 @@ export function AppRoutes() {
           }
         />
 
-        {/* Mi Día / Cola de Trabajo */}
         <Route
           path="/my-day"
           element={
@@ -138,7 +136,6 @@ export function AppRoutes() {
           }
         />
 
-        {/* Portfolios Management */}
         <Route
           path="/portfolios"
           element={
@@ -156,7 +153,6 @@ export function AppRoutes() {
           }
         />
 
-        {/* Clients 360° — accessible by Agents (isolated), Supervisors & Admins */}
         <Route
           path="/clients"
           element={
@@ -214,7 +210,6 @@ export function AppRoutes() {
           }
         />
 
-        {/* Payments & Collections */}
         <Route
           path="/payments"
           element={
@@ -232,7 +227,6 @@ export function AppRoutes() {
           }
         />
 
-        {/* Reports (role-scoped content) */}
         <Route
           path="/reports"
           element={
@@ -244,7 +238,6 @@ export function AppRoutes() {
 
         <Route path="/notifications" element={<NotificationsPage />} />
 
-        {/* Exclusively AdminOnly */}
         <Route
           path="/users"
           element={

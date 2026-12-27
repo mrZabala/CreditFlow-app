@@ -14,13 +14,11 @@ describe('Payments module', () => {
       <CreatePaymentModal open onClose={onClose} defaultLoanId={10} maxBalance={92000} />,
     );
 
-    // Submitting 0 amount triggers Zod validation
     await user.click(screen.getByRole('button', { name: /aplicar pago/i }));
     expect(
       await screen.findByText(/el monto del pago debe ser mayor que cero/i),
     ).toBeInTheDocument();
 
-    // Enter valid amount
     const amountInput = screen.getByLabelText(/monto a pagar/i);
     await user.clear(amountInput);
     await user.type(amountInput, '9168');

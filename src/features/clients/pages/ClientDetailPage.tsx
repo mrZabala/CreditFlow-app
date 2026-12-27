@@ -103,7 +103,6 @@ export function ClientDetailPage() {
     enabled: clientId > 0,
   });
 
-  // Live AHT Timer (seconds on current case)
   const [ahtSeconds, setAhtSeconds] = useState(0);
   useEffect(() => {
     setAhtSeconds(0);
@@ -114,14 +113,12 @@ export function ClientDetailPage() {
   const formatTimer = (sec: number) =>
     `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
 
-  // Settlement / Discount Calculator & Dynamic Script toggle
   const [showTools, setShowTools] = useState(false);
   const [calcDiscountPct, setCalcDiscountPct] = useState(10);
   const [calcInstallments, setCalcInstallments] = useState(3);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
   const [goNextAfterSave, setGoNextAfterSave] = useState(false);
 
-  // Active selected bank account
   const [selectedAccountId, setSelectedAccountId] = useState<number>(0);
   useEffect(() => {
     if (client && client.accounts.length > 0 && !client.accounts.some((a) => a.id === selectedAccountId)) {
@@ -132,22 +129,18 @@ export function ClientDetailPage() {
 
   const activeAccount = client?.accounts.find((a) => a.id === selectedAccountId) ?? client?.accounts[0] ?? null;
 
-  // Inline workstation mode: Action vs Report Payment
   const [formTab, setFormTab] = useState<'action' | 'payment'>('action');
 
-  // Inline Add Phone panel (no cramped modal!)
   const [showAddPhone, setShowAddPhone] = useState(false);
   const [newPhone, setNewPhone] = useState('');
   const [newPhoneType, setNewPhoneType] = useState<PhoneType>(PhoneType.Mobile);
   const [newPhoneRel, setNewPhoneRel] = useState('');
   const [newPhoneNotes, setNewPhoneNotes] = useState('');
 
-  // Inline quick-edit relationship/notes on a phone
   const [editingPhoneId, setEditingPhoneId] = useState<number | null>(null);
   const [editPhoneRel, setEditPhoneRel] = useState('');
   const [editPhoneNotes, setEditPhoneNotes] = useState('');
 
-  // Inline Action Form State
   const [actionChannel, setActionChannel] = useState<CollectionChannel>(CollectionChannel.Call);
   const [actionPhoneUsed, setActionPhoneUsed] = useState('');
   const [actionPhoneStatus, setActionPhoneStatus] = useState<PhoneStatus | undefined>(undefined);
@@ -159,7 +152,6 @@ export function ClientDetailPage() {
   const [actionPromiseAmount, setActionPromiseAmount] = useState('');
   const [actionNotes, setActionNotes] = useState('');
 
-  // Inline Payment Form State
   const [payAmount, setPayAmount] = useState('');
   const [payMethod, setPayMethod] = useState<PaymentMethod>(PaymentMethod.Transfer);
   const [payDate, setPayDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -169,7 +161,6 @@ export function ClientDetailPage() {
   const [payEvidenceType, setPayEvidenceType] = useState('');
   const [payEvidenceBase64, setPayEvidenceBase64] = useState('');
 
-  // Interactions DataGrid State
   const [intPage, setIntPage] = useState(1);
   const [intChannel, setIntChannel] = useState<CollectionChannel | ''>('');
   const [intDispId, setIntDispId] = useState<number | ''>('');
@@ -422,7 +413,7 @@ export function ClientDetailPage() {
 
   return (
     <div className="space-y-5">
-      {/* POWER DIALER + COMPLIANCE BAR */}
+
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center gap-3">
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
@@ -479,7 +470,6 @@ export function ClientDetailPage() {
         </div>
       </div>
 
-      {/* GUION DINÁMICO + CALCULADORA DE QUITAS + ENVÍO 1-CLIC DE PLANTILLAS */}
       {showTools && activeAccount && (
         <div className="grid grid-cols-1 gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 lg:grid-cols-3">
           <div className="space-y-2">
@@ -532,7 +522,6 @@ export function ClientDetailPage() {
         </div>
       )}
 
-      {/* A. ENCABEZADO 360° DEL DEUDOR */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex items-start gap-4">
@@ -607,7 +596,6 @@ export function ClientDetailPage() {
           </div>
         </div>
 
-        {/* Selector de cuenta si el deudor tiene varias cuentas */}
         {client.accounts.length > 1 && (
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Cuentas del deudor:</span>
@@ -629,7 +617,6 @@ export function ClientDetailPage() {
         )}
       </div>
 
-      {/* BANNERS DINÁMICOS (SUTILES CON BORDE IZQUIERDO) */}
       {isPromise && activeAccount?.nextPromiseDate && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 border-l-4 border-l-indigo-500 bg-white px-4 py-3 shadow-xs dark:border-slate-800 dark:border-l-indigo-400 dark:bg-slate-900">
           <div className="flex items-center gap-3">
@@ -687,7 +674,6 @@ export function ClientDetailPage() {
         </div>
       )}
 
-      {/* BANNER CROSS-SELL SUTIL */}
       {client.hasPreapprovedCard && !isPaid && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 border-l-4 border-l-[#2583EB] bg-white px-4 py-2.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-2.5">
@@ -708,9 +694,8 @@ export function ClientDetailPage() {
         </div>
       )}
 
-      {/* B & C. ESTACIÓN PRINCIPAL 12 COLUMNAS: TELÉFONOS (4) + GESTIÓN/TIPIFICACIÓN/PAGO INLINE (8) */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        {/* B. PANEL DE TELÉFONOS */}
+
         <div className="xl:col-span-4 rounded-2xl border border-slate-200 bg-white p-5 space-y-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
@@ -805,7 +790,6 @@ export function ClientDetailPage() {
                   </p>
                   {p.notes && <p className="mt-1 text-[11px] italic text-slate-500 dark:text-slate-400">"{p.notes}"</p>}
 
-                  {/* Acciones rápidas neutrales */}
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
                     <a
                       href={`tel:${cleanDigits}`}
@@ -851,7 +835,6 @@ export function ClientDetailPage() {
                     </button>
                   </div>
 
-                  {/* Selector de Estado en 1 clic — neutral con punto semántico sutil */}
                   <div className="mt-2.5 grid grid-cols-2 gap-1">
                     {[
                       { s: PhoneStatus.ActiveValidated, label: 'Activo / Validado', dot: 'bg-emerald-500' },
@@ -875,7 +858,6 @@ export function ClientDetailPage() {
                     ))}
                   </div>
 
-                  {/* Edición rápida de parentesco / nota */}
                   {editingPhoneId === p.id ? (
                     <div className="mt-2 space-y-1.5 border-t border-slate-200 pt-2 dark:border-slate-800">
                       <input
@@ -932,7 +914,6 @@ export function ClientDetailPage() {
           </div>
         </div>
 
-        {/* C. FORMULARIO INLINE DE NUEVA GESTIÓN / TIPIFICACIÓN / REPORTE DE PAGO */}
         <div className="xl:col-span-8 rounded-2xl border border-slate-200 bg-white p-5 space-y-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
             <div className="flex gap-2">
@@ -980,7 +961,7 @@ export function ClientDetailPage() {
             </div>
           ) : formTab === 'action' ? (
             <div className="space-y-4">
-              {/* Canal */}
+
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-400">Canal de Contacto</label>
                 <div className="flex flex-wrap gap-2">
@@ -1240,7 +1221,6 @@ export function ClientDetailPage() {
             </div>
           )}
 
-          {/* Oportunidades de Tarjeta del Cliente */}
           {client.cardLeads.length > 0 && (
             <div className="border-t border-slate-200 pt-3 dark:border-slate-800">
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -1266,9 +1246,8 @@ export function ClientDetailPage() {
         </div>
       </div>
 
-      {/* D. DATAGRID INTERACTIVO DE HISTORIAL DE GESTIONES DEL DEUDOR */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-        {/* Contadores rápidos */}
+
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-950">
             <p className="text-[11px] text-slate-500 dark:text-slate-400">Total Gestiones</p>
@@ -1290,7 +1269,6 @@ export function ClientDetailPage() {
           </div>
         </div>
 
-        {/* Filtros del DataGrid */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-bold text-slate-900 dark:text-white">
             Historial Completo de Gestiones ({interactionsPage?.totalCount ?? 0})
@@ -1347,7 +1325,6 @@ export function ClientDetailPage() {
           </div>
         </div>
 
-        {/* Tabla 10 columnas */}
         <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
           <table className="min-w-full divide-y divide-slate-200 text-xs dark:divide-slate-800">
             <thead className="bg-slate-50 text-slate-500 dark:bg-slate-950 dark:text-slate-400">
@@ -1444,7 +1421,6 @@ export function ClientDetailPage() {
         )}
       </div>
 
-      {/* WIDE SLIDE-OVER DETAIL DRAWER FOR SELECTED INTERACTION */}
       {selectedInteraction && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs">
           <div className="flex h-full w-full max-w-xl flex-col border-l border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">

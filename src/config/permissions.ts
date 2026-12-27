@@ -1,24 +1,23 @@
 export const AppRoles = {
   SuperAdmin: 'SuperAdmin',
   TenantAdmin: 'TenantAdmin',
-  Admin: 'Admin', // Legacy alias mapped to TenantAdmin on backend
+  Admin: 'Admin',
   Supervisor: 'Supervisor',
   Collector: 'Collector',
 } as const;
 
 export type AppRole = (typeof AppRoles)[keyof typeof AppRoles];
 
-const PLATFORM_AND_TENANT_ADMIN_ROLES: readonly AppRole[] = [
-  AppRoles.SuperAdmin,
-  AppRoles.TenantAdmin,
-  AppRoles.Admin,
-];
-
 const TENANT_ADMIN_ROLES: readonly AppRole[] = [AppRoles.TenantAdmin, AppRoles.Admin];
 
 const TENANT_ADMIN_AND_SUPERVISOR_ROLES: readonly AppRole[] = [
   ...TENANT_ADMIN_ROLES,
   AppRoles.Supervisor,
+];
+
+const USER_MANAGER_ROLES: readonly AppRole[] = [
+  AppRoles.SuperAdmin,
+  ...TENANT_ADMIN_AND_SUPERVISOR_ROLES,
 ];
 
 export const SecurityPolicies = {
@@ -43,14 +42,10 @@ export const SecurityPolicies = {
 
 export type SecurityPolicy = (typeof SecurityPolicies)[keyof typeof SecurityPolicies];
 
-/**
- * Exact 1:1 mirror of CreditFlow .NET 10 multi-tenant authorization policies in Program.cs.
- * SuperAdmin (Backoffice) ONLY manages Tenants & Users — operational BPO modules are exclusively for tenant roles.
- */
 export const POLICY_ROLES: Record<SecurityPolicy, readonly AppRole[]> = {
   [SecurityPolicies.SuperAdminOnly]: [AppRoles.SuperAdmin],
   [SecurityPolicies.AdminOnly]: TENANT_ADMIN_ROLES,
-  [SecurityPolicies.CanManageUsers]: PLATFORM_AND_TENANT_ADMIN_ROLES,
+  [SecurityPolicies.CanManageUsers]: USER_MANAGER_ROLES,
   [SecurityPolicies.CanManageTeams]: TENANT_ADMIN_AND_SUPERVISOR_ROLES,
   [SecurityPolicies.CanViewTeamPerformance]: TENANT_ADMIN_AND_SUPERVISOR_ROLES,
   [SecurityPolicies.CanManagePortfolios]: TENANT_ADMIN_AND_SUPERVISOR_ROLES,

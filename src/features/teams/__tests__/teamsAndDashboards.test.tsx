@@ -57,7 +57,7 @@ describe('Role-tailored Dashboards and Teams access', () => {
     expect(
       await screen.findByText(/inteligencia de cartera, riesgo y calidad/i),
     ).toBeInTheDocument();
-    // Laura Cobros is at 40% with 5 days left -> flagged in Early Warning Radar!
+
     expect(await screen.findByText(/radar de alertas tempranas/i)).toBeInTheDocument();
     expect(screen.getByText('Laura Cobros')).toBeInTheDocument();
     unmount();
@@ -67,7 +67,7 @@ describe('Role-tailored Dashboards and Teams access', () => {
   });
 
   it('blocks TenantAdmin from SuperAdminOnly /tenants route with 403 and allows SuperAdmin', async () => {
-    seedAuthenticatedUser(); // TenantAdmin
+    seedAuthenticatedUser();
     const { unmount } = renderWithProviders(<AppRoutes />, { initialEntries: ['/tenants'] });
     expect(await screen.findByText(/error 403/i)).toBeInTheDocument();
     unmount();

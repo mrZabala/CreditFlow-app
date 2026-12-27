@@ -32,7 +32,6 @@ export function DebtorPortalPage() {
     remainingBalance: number;
   } | null>(null);
 
-  // Online card checkout fields
   const [cardholderName, setCardholderName] = useState('');
   const [cardNumber, setCardNumber] = useState('');
   const [expiryMonth, setExpiryMonth] = useState('');
@@ -171,7 +170,6 @@ export function DebtorPortalPage() {
               <p className="text-[11px] text-slate-500">Enlace válido hasta {formatDate(data.expiresAt)}</p>
             </div>
 
-            {/* Payment Mode Switcher */}
             <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-950 p-1.5 border border-slate-800">
               <button
                 type="button"

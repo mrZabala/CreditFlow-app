@@ -333,7 +333,6 @@ export const handlers = [
     ]),
   ),
 
-  // Users Management (AdminOnly)
   http.get(`${base}/users/paged`, () =>
     HttpResponse.json({
       items: [
@@ -413,7 +412,6 @@ export const handlers = [
 
   http.patch(`${base}/users/:id/archive`, () => new HttpResponse(null, { status: 204 })),
 
-  // Portfolios & Bulk Data Import
   http.get(`${base}/portfolios/paged`, () =>
     HttpResponse.json({
       items: [
@@ -615,7 +613,6 @@ export const handlers = [
     }),
   ),
 
-  // Teams & Collector Goals
   http.get(`${base}/teams`, () =>
     HttpResponse.json([
       {

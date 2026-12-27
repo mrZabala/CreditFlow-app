@@ -31,20 +31,18 @@ import type {
 } from './types';
 
 export const bpoApi = {
-  // Banks
+
   getBanks: () => apiClient.get<BankDto[]>('/banks').then((r) => r.data),
   createBank: (payload: Omit<BankDto, 'id'>) =>
     apiClient.post<BankDto>('/banks', payload).then((r) => r.data),
   deleteBank: (id: number) => apiClient.delete(`/banks/${id}`),
 
-  // Card Catalog
   getCardCatalog: (bankId?: number) =>
     apiClient.get<CardCatalogDto[]>('/card-catalog', { params: { bankId } }).then((r) => r.data),
   createCardCatalog: (payload: Omit<CardCatalogDto, 'id' | 'bankName'>) =>
     apiClient.post<CardCatalogDto>('/card-catalog', payload).then((r) => r.data),
   deleteCardCatalog: (id: number) => apiClient.delete(`/card-catalog/${id}`),
 
-  // Dispositions
   getDispositions: (scope?: DispositionScope) =>
     apiClient
       .get<DispositionCategoryDto[]>('/dispositions', { params: { scope } })
@@ -67,7 +65,6 @@ export const bpoApi = {
   }) => apiClient.post('/dispositions', payload).then((r) => r.data),
   deleteDisposition: (id: number) => apiClient.delete(`/dispositions/${id}`),
 
-  // Contact Templates
   getContactTemplates: (channel?: ContactTemplateChannel) =>
     apiClient
       .get<ContactTemplateDto[]>('/contact-templates', { params: { channel } })
@@ -76,7 +73,6 @@ export const bpoApi = {
     apiClient.post<ContactTemplateDto>('/contact-templates', payload).then((r) => r.data),
   deleteContactTemplate: (id: number) => apiClient.delete(`/contact-templates/${id}`),
 
-  // Client 360°, Phones & Interactions DataGrid
   getClients360Paged: (params: {
     pageNumber?: number;
     pageSize?: number;
@@ -138,7 +134,6 @@ export const bpoApi = {
       })
       .then((r) => r.data),
 
-  // Account Actions & Payment Reconciliation & Escalations
   logAccountAction: (
     accountId: number,
     payload: {
@@ -186,7 +181,6 @@ export const bpoApi = {
       .post(`/portfolios/accounts/${accountId}/reopen`, { targetStatus: 2, reason })
       .then((r) => r.data),
 
-  // Card Leads Pipeline
   getCardLeads: (params?: {
     stage?: CardLeadStage;
     bankId?: number;
@@ -221,7 +215,6 @@ export const bpoApi = {
   validateCardLead: (leadId: number) =>
     apiClient.post<CardLeadDto>(`/card-leads/${leadId}/validate`).then((r) => r.data),
 
-  // Mi Día, WFM Live & BPO KPIs
   getMyDayQueue: () => apiClient.get<MyDayQueueDto>('/work-queue/my-day').then((r) => r.data),
   updateMyLiveStatus: (liveStatus: AgentLiveStatus) =>
     apiClient

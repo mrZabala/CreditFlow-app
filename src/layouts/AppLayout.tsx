@@ -77,7 +77,7 @@ const PILLARS: { id: PillarId; label: string; icon: typeof LayoutDashboard }[] =
 ];
 
 const NAV_ITEMS: NavItem[] = [
-  // INICIO
+
   {
     to: '/tenants',
     label: 'Empresas (Tenants)',
@@ -104,7 +104,7 @@ const NAV_ITEMS: NavItem[] = [
     hideForRoles: [AppRoles.SuperAdmin],
     pillar: 'home',
   },
-  // OPERACIONES
+
   {
     to: '/clients',
     label: 'Clientes (Ficha 360°)',
@@ -129,7 +129,7 @@ const NAV_ITEMS: NavItem[] = [
     permission: SecurityPolicies.CanManageCardSales,
     pillar: 'operations',
   },
-  // SUPERVISIÓN
+
   {
     to: '/supervisor-crm',
     label: 'Centro Supervisor',
@@ -170,7 +170,7 @@ const NAV_ITEMS: NavItem[] = [
     permission: SecurityPolicies.CanManageWfm,
     pillar: 'supervision',
   },
-  // CONTROL Y AUDITORÍA
+
   {
     to: '/audit',
     label: 'Auditoría General',
@@ -203,7 +203,7 @@ const NAV_ITEMS: NavItem[] = [
     permission: SecurityPolicies.CanApproveOperations,
     pillar: 'control',
   },
-  // AJUSTES
+
   {
     to: '/users',
     label: 'Usuarios y Roles',
@@ -315,7 +315,6 @@ export function AppLayout() {
     setActivePillar(routePillar);
   }, [routePillar]);
 
-  // Ctrl+K / Cmd+K shortcut
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -365,7 +364,7 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-screen bg-[#F3F4F6] text-[#1F2937] dark:bg-[#141923] dark:text-[#E5E7EB]">
-      {/* Mobile backdrop */}
+
       {mobileOpen && (
         <div
           className="fixed inset-0 z-40 bg-slate-950/55 backdrop-blur-xs lg:hidden"
@@ -373,10 +372,9 @@ export function AppLayout() {
         />
       )}
 
-      {/* DESKTOP ICON RAIL + CONTEXTUAL SUB-PANEL (Option 1 + Option 4) */}
       {navStyle === 'rail' && (
         <div className="hidden lg:flex shrink-0 sticky top-0 h-screen z-40">
-          {/* Ultra-slim 68px Role-Themed Solid Icon Rail */}
+
           <aside
             aria-label="Pilares principales"
             className={clsx(
@@ -447,7 +445,6 @@ export function AppLayout() {
             </div>
           </aside>
 
-          {/* Contextual Sub-Panel */}
           {subPanelOpen && (
             <aside className="flex w-60 flex-col border-r border-[#E5E7EB] bg-[#FAFAFB] dark:border-[#2A3446] dark:bg-[#1B2230]">
               <div className="flex h-16 items-center justify-between border-b border-slate-100 px-4 dark:border-slate-800">
@@ -519,7 +516,6 @@ export function AppLayout() {
         </div>
       )}
 
-      {/* MOBILE DRAWER */}
       <aside
         className={clsx(
           'fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-white shadow-2xl transition-transform duration-200 dark:bg-slate-900 lg:hidden',
@@ -568,9 +564,8 @@ export function AppLayout() {
         </nav>
       </aside>
 
-      {/* MAIN CONTENT SHELL */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* TOPBAR (includes Mega-Navbar when navStyle === 'topbar') */}
+
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[#E5E7EB] bg-[#FFFFFF] px-4 sm:px-6 dark:border-[#2A3446] dark:bg-[#1B2230]">
           <div className="flex items-center gap-3 min-w-0" ref={megaMenuRef}>
             <button
@@ -650,9 +645,8 @@ export function AppLayout() {
             )}
           </div>
 
-          {/* Right Controls */}
           <div className="flex items-center gap-2 sm:gap-2.5">
-            {/* Quick Ctrl+K Search Pill */}
+
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
@@ -665,7 +659,6 @@ export function AppLayout() {
               </kbd>
             </button>
 
-            {/* Nav Style Switcher (Rail vs Mega-Navbar) */}
             <button
               type="button"
               onClick={toggleNavStyle}
@@ -696,7 +689,6 @@ export function AppLayout() {
               </select>
             )}
 
-            {/* Notifications Popover */}
             <div className="relative" ref={notifMenuRef}>
               <button
                 type="button"
@@ -763,7 +755,6 @@ export function AppLayout() {
               {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </button>
 
-            {/* Profile Dropdown */}
             <div className="relative" ref={profileMenuRef}>
               <button
                 type="button"
@@ -820,7 +811,6 @@ export function AppLayout() {
         </main>
       </div>
 
-      {/* Global Command Palette (Ctrl+K) */}
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}

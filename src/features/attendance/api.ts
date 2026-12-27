@@ -45,7 +45,6 @@ export const attendanceApi = {
     return data;
   },
 
-  // Supervisor WFM
   getSchedules: async (signal?: AbortSignal): Promise<AgentScheduleDto[]> => {
     const { data } = await apiClient.get<AgentScheduleDto[]>('/attendance/schedules', { signal });
     return data;

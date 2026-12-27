@@ -15,7 +15,7 @@ export const loanProductsApi = {
       });
       return data;
     } catch (error) {
-      // Backend returns 404 PROD_007 when no loan products match the filter
+
       if (isApiError(error) && error.status === 404 && error.code === 'PROD_007') {
         return [];
       }

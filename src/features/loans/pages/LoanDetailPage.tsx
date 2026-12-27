@@ -193,7 +193,6 @@ export function LoanDetailPage() {
         }
       />
 
-      {/* Financial KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Card>
           <p className="text-xs text-slate-500">Capital desembolsado</p>
@@ -227,7 +226,6 @@ export function LoanDetailPage() {
         </Card>
       </div>
 
-      {/* Metadata strip */}
       <Card>
         <div className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-5">
           <div>
@@ -260,7 +258,6 @@ export function LoanDetailPage() {
         </div>
       </Card>
 
-      {/* Lifecycle, Payoff Quote & Printable Documents */}
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
@@ -414,7 +411,6 @@ export function LoanDetailPage() {
         )}
       </Card>
 
-      {/* Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2 dark:border-slate-800">
         {(
           [
@@ -438,7 +434,6 @@ export function LoanDetailPage() {
         ))}
       </div>
 
-      {/* Tab panels */}
       {activeTab === 'installments' && (
         <Card padding={false} className="overflow-hidden">
           <div className="overflow-x-auto">

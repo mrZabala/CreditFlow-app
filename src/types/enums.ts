@@ -1,5 +1,3 @@
-// Exact numeric enum values matching CreditFlow.Common.Enums (.NET System.Text.Json default)
-
 export enum RiskLevel {
   Low = 1,
   Medium = 2,

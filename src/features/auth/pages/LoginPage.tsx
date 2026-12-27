@@ -55,9 +55,9 @@ export function LoginPage() {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2 bg-[#F3F4F6] dark:bg-[#141923]">
-      {/* Left Brand Panel — Solid Corporate Navy (#162945) */}
+
       <div className="relative hidden flex-col justify-between overflow-hidden bg-[#162945] p-12 xl:p-16 text-slate-100 lg:flex">
-        {/* Subtle geometric grid & abstract financial trajectory */}
+
         <svg
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.14]"
@@ -75,13 +75,13 @@ export function LoginPage() {
             </linearGradient>
           </defs>
           <rect width="800" height="900" fill="url(#cf-grid)" />
-          {/* Discreet ascending financial bars */}
+
           <rect x="420" y="610" width="32" height="140" rx="6" fill="#2583EB" opacity="0.35" />
           <rect x="476" y="560" width="32" height="190" rx="6" fill="#2583EB" opacity="0.45" />
           <rect x="532" y="510" width="32" height="240" rx="6" fill="#2583EB" opacity="0.55" />
           <rect x="588" y="445" width="32" height="305" rx="6" fill="#60A5FA" opacity="0.55" />
           <rect x="644" y="380" width="32" height="370" rx="6" fill="#2583EB" opacity="0.7" />
-          {/* Smooth performance trajectory line */}
+
           <path
             d="M 80 690 C 200 660, 260 580, 380 560 C 490 540, 560 440, 720 330 L 720 760 L 80 760 Z"
             fill="url(#cf-curve-fill)"
@@ -97,12 +97,10 @@ export function LoginPage() {
           <circle cx="720" cy="330" r="6" fill="#2583EB" stroke="#EAF3FC" strokeWidth="2.5" />
         </svg>
 
-        {/* Brand Header */}
         <div className="relative z-10">
           <CreditFlowLogo variant="full" onDark />
         </div>
 
-        {/* Concise Executive Value Proposition */}
         <div className="relative z-10 max-w-md space-y-8">
           <div className="space-y-4">
             <span className="inline-flex items-center rounded-full bg-[#124A91]/70 px-3 py-1 text-xs font-medium text-[#EAF3FC] ring-1 ring-white/10">
@@ -116,7 +114,6 @@ export function LoginPage() {
             </p>
           </div>
 
-          {/* Two Minimalist Benefits */}
           <div className="space-y-4 pt-2">
             <div className="flex items-start gap-3">
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#60A5FA]" />
@@ -139,13 +136,11 @@ export function LoginPage() {
           </div>
         </div>
 
-        {/* Minimal Footer */}
         <p className="relative z-10 text-xs text-blue-200/55">
           &copy; {new Date().getFullYear()} {env.appName} RD · Plataforma Empresarial de Gestión Crediticia
         </p>
       </div>
 
-      {/* Right Authentication Panel — Crisp Off-White (#F8FAFC) */}
       <div className="flex items-center justify-center px-6 py-12 sm:px-12">
         <div className="w-full max-w-[420px]">
           <div className="mb-8 lg:hidden">
@@ -234,7 +229,6 @@ export function LoginPage() {
             </div>
           </form>
 
-          {/* Discreet Security & Onboarding Notice */}
           <div className="mt-8 space-y-3 border-t border-slate-200/80 pt-5 dark:border-slate-800">
             <div className="flex items-start gap-2.5 text-xs text-slate-500 dark:text-slate-400">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#2583EB]" />

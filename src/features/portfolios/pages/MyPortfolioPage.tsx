@@ -220,7 +220,6 @@ export function MyPortfolioPage() {
         </div>
       ) : null}
 
-      {/* Unified Agent Tabs: External Portfolios + Loan Overdue Promises */}
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
         <button
           type="button"
@@ -255,7 +254,7 @@ export function MyPortfolioPage() {
         <>
           <Card>
             <div className="space-y-3">
-              {/* Quick Priority Filter Pills */}
+
               <div className="flex flex-wrap gap-2">
                 {QUICK_FILTERS.map((pill) => (
                   <button

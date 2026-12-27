@@ -56,7 +56,6 @@ export function MyDayPage() {
         </button>
       </div>
 
-      {/* KPIs del Agente */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -111,7 +110,6 @@ export function MyDayPage() {
         </div>
       </div>
 
-      {/* Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
         {tabs.map((item) => {
           const Icon = item.icon;
@@ -141,7 +139,6 @@ export function MyDayPage() {
         })}
       </div>
 
-      {/* Content */}
       <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden dark:border-slate-800 dark:bg-slate-900">
         {isLoading ? (
           <div className="p-8 text-center text-sm text-slate-500">Cargando tu cola de trabajo...</div>

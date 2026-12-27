@@ -15,22 +15,22 @@ export function CreditFlowMark({
       className={clsx('shrink-0', className)}
       aria-hidden="true"
     >
-      {/* Interlocking C upper arc — Azul Nacional (#002F6C) or bright blue on dark surfaces */}
+
       <path
         d="M17.5 34.5C12.5 29.5 12.5 21.5 17.5 16.5L23 11C28 6 36 6 41 11L42.5 12.5L36.5 18.5L35 17C33.2 15.2 30.2 15.2 28.4 17L24.5 20.9C22.7 22.7 22.7 25.7 24.5 27.5L17.5 34.5Z"
         fill={onDark ? '#60A5FA' : '#002F6C'}
       />
-      {/* Diagonal upward-right arrow shaft & arrowhead — Azul Nacional */}
+
       <path
         d="M31.5 29.5L48.5 12.5L43 7.5L58.5 6L57 21.5L52 16.5L35 33.5L31.5 29.5Z"
         fill={onDark ? '#3B82F6' : '#002F6C'}
       />
-      {/* Lower C sweep + middle F bar — Rojo Dominicano (#CE1126) */}
+
       <path
         d="M20 35.5C24.5 40 31.8 40 36.3 35.5L53.5 18.3V27.2L39.5 41.2C32.5 48.2 21.5 48.2 14.5 41.2C11.5 38.2 10.5 34.2 11.2 30.2C13.8 31.4 17.2 32.8 20 35.5Z"
         fill="#CE1126"
       />
-      {/* Lower F stem + diagonal bar — Turquesa Caribe (#0098A6) */}
+
       <path
         d="M35.5 45.5L53.5 27.5V36.5L42.5 47.5V56.5L35.5 60.5V45.5Z"
         fill="#0098A6"

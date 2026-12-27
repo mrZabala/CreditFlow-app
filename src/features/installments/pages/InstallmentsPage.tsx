@@ -30,7 +30,6 @@ export function InstallmentsPage() {
   const loansListQuery = useLoansList();
   const clientsListQuery = useClientsList();
 
-  // Auto-select first overdue (or active) loan so the page immediately surfaces actionable installments
   useEffect(() => {
     if (mode !== 'loan' || selectedLoanId !== 0) return;
     const loans = loansListQuery.data ?? [];

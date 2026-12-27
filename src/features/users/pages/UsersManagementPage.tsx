@@ -86,7 +86,7 @@ export function UsersManagementPage() {
     <div className="space-y-6">
       <PageHeader
         title="Gestión de Usuarios y Roles"
-        description="Administración exclusiva para Admin: crear, editar, asignar roles y archivar gestores/usuarios."
+        description="Crear, editar, asignar roles operativos y administrar el acceso del equipo dentro de tu empresa."
         actions={
           <Button
             onClick={() => {
@@ -203,6 +203,8 @@ export function UsersManagementPage() {
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {query.data?.items.map((item) => {
                   const isSelf = currentUser?.id === item.id;
+                  const canManageTarget =
+                    currentUser?.role !== AppRoles.Supervisor || !isAdminRole(item.role);
                   return (
                     <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                       <td className="px-4 py-3.5">
@@ -285,7 +287,7 @@ export function UsersManagementPage() {
                               <Target className="h-4 w-4" />
                             </button>
                           )}
-                          {!item.isArchived && (
+                          {!item.isArchived && canManageTarget && (
                             <button
                               type="button"
                               onClick={() => {
@@ -300,18 +302,20 @@ export function UsersManagementPage() {
                           )}
 
                           {item.isArchived ? (
-                            <button
-                              type="button"
-                              onClick={() => void handleRestore(item)}
-                              disabled={restoreMutation.isPending}
-                              aria-label={`Restaurar ${item.fullName}`}
-                              title="Restaurar usuario"
-                              className="rounded-lg p-1.5 text-slate-500 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/40 cursor-pointer"
-                            >
-                              <ArchiveRestore className="h-4 w-4" />
-                            </button>
+                            canManageTarget && (
+                              <button
+                                type="button"
+                                onClick={() => void handleRestore(item)}
+                                disabled={restoreMutation.isPending}
+                                aria-label={`Restaurar ${item.fullName}`}
+                                title="Restaurar usuario"
+                                className="rounded-lg p-1.5 text-slate-500 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/40 cursor-pointer"
+                              >
+                                <ArchiveRestore className="h-4 w-4" />
+                              </button>
+                            )
                           ) : (
-                            !isSelf && (
+                            !isSelf && canManageTarget && (
                               <button
                                 type="button"
                                 onClick={() => setArchivingUser(item)}

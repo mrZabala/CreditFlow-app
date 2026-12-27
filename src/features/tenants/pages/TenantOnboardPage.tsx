@@ -84,7 +84,7 @@ export function TenantOnboardPage() {
           )}
 
           <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-6" noValidate>
-            {/* Company Info */}
+
             <div className="space-y-4">
               <div className="flex items-center gap-2 border-b border-slate-100 pb-2 text-sm font-bold text-[#092B59] dark:border-slate-800 dark:text-white">
                 <Building2 className="h-4 w-4 text-[#2583EB]" />
@@ -185,7 +185,6 @@ export function TenantOnboardPage() {
               </div>
             </div>
 
-            {/* Initial TenantAdmin */}
             <div className="space-y-4">
               <div className="flex items-center gap-2 border-b border-slate-100 pb-2 text-sm font-bold text-[#092B59] dark:border-slate-800 dark:text-white">
                 <ShieldCheck className="h-4 w-4 text-[#2583EB]" />

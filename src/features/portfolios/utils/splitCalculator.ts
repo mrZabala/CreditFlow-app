@@ -10,10 +10,6 @@ export interface SplitPreviewRow {
   projectedTotalLoad: number;
 }
 
-/**
- * Deterministic equal-split distribution calculator.
- * Example: 103 accounts across 4 collectors -> 26, 26, 26, 25 (sum = 103).
- */
 export function calculateEqualSplitPreview(
   totalAccounts: number,
   totalDebt: number,

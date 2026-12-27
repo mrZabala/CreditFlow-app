@@ -7,7 +7,6 @@ import { resetRefreshStateForTests } from '@/lib/axios';
 
 configure({ asyncUtilTimeout: 4000 });
 
-// jsdom polyfills
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
   value: (query: string) => ({

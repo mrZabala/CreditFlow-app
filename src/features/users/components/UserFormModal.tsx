@@ -40,11 +40,22 @@ export function UserFormModal({
     enabled: open,
   });
 
-  // Strict role hierarchy: TenantAdmin can NEVER create or assign SuperAdmin
   const allowedRoles = useMemo(() => {
     const roles = rolesQuery.data ?? [];
     if (currentUser?.role === AppRoles.SuperAdmin) return roles;
-    return roles.filter((r) => r.name.toLowerCase() !== AppRoles.SuperAdmin.toLowerCase());
+    if (currentUser?.role === AppRoles.Supervisor) {
+      return roles.filter(
+        (r) =>
+          r.name.toLowerCase() === AppRoles.Supervisor.toLowerCase() ||
+          r.name.toLowerCase() === AppRoles.Collector.toLowerCase(),
+      );
+    }
+    return roles.filter(
+      (r) =>
+        r.name.toLowerCase() === AppRoles.TenantAdmin.toLowerCase() ||
+        r.name.toLowerCase() === AppRoles.Supervisor.toLowerCase() ||
+        r.name.toLowerCase() === AppRoles.Collector.toLowerCase(),
+    );
   }, [rolesQuery.data, currentUser?.role]);
 
   const createForm = useForm<CreateUserFormValues>({
@@ -130,7 +141,7 @@ export function UserFormModal({
       open={open}
       onClose={onClose}
       title={isEditing ? `Editar usuario · @${user?.username}` : 'Crear nuevo usuario'}
-      description="Solo los administradores pueden crear, editar o cambiar el rol de los usuarios del sistema."
+      description="Administradores y supervisores pueden crear, editar y asignar roles operativos dentro de la empresa."
       footer={
         <>
           <Button variant="outline" onClick={onClose} disabled={busy}>

@@ -18,14 +18,11 @@ describe('Clients module', () => {
     expect(await screen.findByText('Juan Pérez')).toBeInTheDocument();
     expect(screen.getByText('Ana Gómez')).toBeInTheDocument();
 
-    // Open create modal
     await user.click(screen.getByRole('button', { name: /nuevo cliente/i }));
 
-    // Trigger validation on empty submit
     await user.click(screen.getByRole('button', { name: /crear cliente/i }));
     expect(await screen.findByText(/el documento debe tener al menos 5 caracteres/i)).toBeInTheDocument();
 
-    // Fill valid fields
     await user.type(screen.getByLabelText(/número de documento/i), '402-5555555-1');
     await user.type(screen.getByLabelText(/nombre completo/i), 'Pedro Martínez');
     await user.type(screen.getByLabelText(/correo electrónico/i), 'pedro@correo.com');
@@ -73,7 +70,6 @@ describe('Clients module', () => {
     renderWithProviders(<ClientsListPage />);
     expect(await screen.findByText(/error temporal del servidor/i)).toBeInTheDocument();
 
-    // Switch handler to empty response and click retry
     server.use(
       http.get(`${base}/clients/paged`, () =>
         HttpResponse.json({

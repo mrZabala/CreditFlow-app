@@ -60,7 +60,6 @@ export function LegalCollectionsPage() {
     },
   });
 
-  // Automation rule form
   const [ruleName, setRuleName] = useState('');
   const [staleDays, setStaleDays] = useState('7');
   const [brokenPromises, setBrokenPromises] = useState('2');

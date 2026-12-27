@@ -167,7 +167,7 @@ export function ImportPortfolioModal({
     try {
       const result = await previewMutation.mutateAsync(selectedFile);
       setPreview(result);
-      // Merge template mapping if chosen, otherwise use server auto-suggested mapping
+
       if (selectedTemplateId === 0 && result.suggestedMapping) {
         setColumnMapping(result.suggestedMapping);
       }
@@ -200,7 +200,7 @@ export function ImportPortfolioModal({
     setServerError(null);
     const meta = getValues();
     try {
-      // Save reusable template locally if requested (BE exposes GET/DELETE templates only)
+
       if (saveTemplateName.trim() && Object.keys(columnMapping).length > 0) {
         saveLocalMappingTemplate({
           name: saveTemplateName.trim(),
@@ -210,7 +210,6 @@ export function ImportPortfolioModal({
         });
       }
 
-      // 1. Import batch via POST /api/portfolios/import (exact multipart fields)
       const created = await importMutation.mutateAsync({
         file: selectedFile,
         name: meta.name,
@@ -220,7 +219,6 @@ export function ImportPortfolioModal({
         columnMapping,
       });
 
-      // 2. If collectors were selected, chain POST /api/portfolios/{id}/assign
       if (selectedCollectorIds.length > 0) {
         const assigned = await assignMutation.mutateAsync({
           batchId: created.id,
@@ -304,7 +302,7 @@ export function ImportPortfolioModal({
         </div>
       }
     >
-      {/* Stepper */}
+
       <div className="mb-5 grid grid-cols-3 gap-2 text-xs">
         {[
           { num: 1, label: '1. Entidad, Moneda y Archivo' },
@@ -335,7 +333,6 @@ export function ImportPortfolioModal({
         </div>
       )}
 
-      {/* STEP 1 */}
       {step === 1 && (
         <form
           id="import-meta-form"
@@ -472,7 +469,6 @@ export function ImportPortfolioModal({
         </form>
       )}
 
-      {/* STEP 2: Count + Universal Column Mapping */}
       {step === 2 && preview && (
         <div className="space-y-5">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -516,7 +512,6 @@ export function ImportPortfolioModal({
             </div>
           )}
 
-          {/* Universal Column Mapping Grid */}
           {preview.detectedColumns.length > 0 && (
             <div className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -635,7 +630,6 @@ export function ImportPortfolioModal({
         </div>
       )}
 
-      {/* STEP 3: Select Collectors & Equal Split */}
       {step === 3 && preview && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-4 dark:bg-slate-950">

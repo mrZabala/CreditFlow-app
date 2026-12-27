@@ -66,7 +66,6 @@ export function AssignmentPage() {
         </p>
       </div>
 
-      {/* Agent Selection */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center gap-2 mb-3">
           <Users className="h-4 w-4 text-[#2583EB]" />
@@ -99,7 +98,7 @@ export function AssignmentPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Portfolio Distribution */}
+
         <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900">
           <h2 className="text-base font-bold text-slate-900 dark:text-white">
             Distribuir Cartera de Cobranza
@@ -140,7 +139,6 @@ export function AssignmentPage() {
           </button>
         </div>
 
-        {/* Card Leads Distribution */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-900 dark:text-white">

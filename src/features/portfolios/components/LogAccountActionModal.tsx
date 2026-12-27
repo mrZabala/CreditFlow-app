@@ -208,10 +208,9 @@ export function LogAccountActionModal({
     >
       {account && (
         <div className="space-y-5">
-          {/* Strict 6-State Lifecycle Controls + Returned Lock / Supervisor Reopen */}
+
           <CaseLifecycleControls account={account} />
 
-          {/* Case Workspace Tabs: Action / Payments / Payment Plan */}
           <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2.5 dark:border-slate-800">
             <button
               type="button"
@@ -258,7 +257,7 @@ export function LogAccountActionModal({
             />
           ) : (
             <>
-          {/* Debtor contact quick card + 1-click Call / WhatsApp / Copy */}
+
           <div className="rounded-xl bg-slate-50 p-3.5 text-xs dark:bg-slate-950 space-y-3">
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
@@ -327,7 +326,6 @@ export function LogAccountActionModal({
               )}
             </div>
 
-            {/* Quick WhatsApp / SMS Templates with dynamic variables */}
             {whatsappPhone && (
               <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-200/80 pt-2 dark:border-slate-800">
                 <span className="text-[11px] font-semibold text-slate-500">Plantillas WA:</span>
@@ -359,7 +357,6 @@ export function LogAccountActionModal({
             )}
           </div>
 
-          {/* 1-click Quick Outcome Presets */}
           <div className="space-y-1.5">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
               Resultado rápido (1 clic)
@@ -420,7 +417,6 @@ export function LogAccountActionModal({
             </div>
           </div>
 
-          {/* Dynamic extra columns from ANY bank/entity */}
           {account.extraData && Object.keys(account.extraData).length > 0 && (
             <div className="rounded-xl border border-slate-200/80 p-3 text-xs dark:border-slate-800">
               <p className="mb-2 font-semibold text-slate-700 dark:text-slate-200">
@@ -554,7 +550,6 @@ export function LogAccountActionModal({
             </FormField>
           </form>
 
-          {/* Historical timeline */}
           <div className="border-t border-slate-200 pt-4 dark:border-slate-800">
             <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
               Historial previo ({actionsQuery.data?.length ?? 0})

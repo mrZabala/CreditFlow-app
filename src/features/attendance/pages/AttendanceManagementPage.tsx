@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   CalendarClock,
@@ -59,10 +59,8 @@ export function AttendanceManagementPage() {
   const justifyBreakMutation = useJustifyBreak();
   const justifyLateMutation = useJustifyLate();
 
-  // Schedule inline edits state
   const [draftSchedules, setDraftSchedules] = useState<Record<number, AgentScheduleDto>>({});
 
-  // Notice form state
   const [noticeUserId, setNoticeUserId] = useState<number>(0);
   const [noticeType, setNoticeType] = useState<'late' | 'early'>('late');
   const [noticeDate, setNoticeDate] = useState(toDateInputValue());
@@ -162,7 +160,6 @@ export function AttendanceManagementPage() {
         }
       />
 
-      {/* Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
         {[
           { id: 'live' as const, label: 'Monitor en Vivo', icon: Users },
@@ -189,10 +186,9 @@ export function AttendanceManagementPage() {
         })}
       </div>
 
-      {/* 1. LIVE MONITOR */}
       {tab === 'live' && (
         <div className="space-y-6">
-          {/* Tablero de Estados Operativos en Tiempo Real */}
+
           {(liveBoardQuery.data?.length ?? 0) > 0 && (
             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
               <div className="flex items-center justify-between">
@@ -319,7 +315,6 @@ export function AttendanceManagementPage() {
         </div>
       )}
 
-      {/* 2. SUMMARY & APPROVALS */}
       {tab === 'summary' && (
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -471,7 +466,6 @@ export function AttendanceManagementPage() {
         </div>
       )}
 
-      {/* 3. SCHEDULES */}
       {tab === 'schedules' && (
         <Card padding={false} className="overflow-hidden">
           {schedulesQuery.isLoading ? (
@@ -599,7 +593,6 @@ export function AttendanceManagementPage() {
         </Card>
       )}
 
-      {/* 4. PRE-REGISTER NOTICES */}
       {tab === 'notices' && (
         <Card>
           <CardHeader

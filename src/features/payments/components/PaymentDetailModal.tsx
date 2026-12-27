@@ -14,7 +14,7 @@ export function PaymentDetailModal({
   onClose: () => void;
   payment: PaymentDto | null;
 }) {
-  // Fetch full details including allocations when list item didn't include them
+
   const detailQuery = usePaymentDetail(open && payment ? payment.id : 0);
   const data = detailQuery.data ?? payment;
 

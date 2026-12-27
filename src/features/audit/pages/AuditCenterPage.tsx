@@ -125,7 +125,6 @@ export function AuditCenterPage() {
         </div>
       </div>
 
-      {/* Summary KPIs */}
       {summaryQuery.data && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
@@ -157,7 +156,6 @@ export function AuditCenterPage() {
         </div>
       )}
 
-      {/* Filters */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-xs">
         <input
           value={search}
@@ -204,7 +202,6 @@ export function AuditCenterPage() {
         </div>
       </div>
 
-      {/* Table */}
       <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
         <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-xs">
           <thead className="bg-slate-50 dark:bg-slate-950 text-left text-slate-500">
@@ -256,7 +253,6 @@ export function AuditCenterPage() {
         </table>
       </div>
 
-      {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between text-xs text-slate-500">
           <span>Página {pageNumber} de {totalPages} ({totalCount} eventos)</span>
@@ -281,7 +277,6 @@ export function AuditCenterPage() {
         </div>
       )}
 
-      {/* Diff Modal */}
       {selectedRow && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setSelectedRow(null)}>
           <div
