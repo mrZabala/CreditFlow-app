@@ -247,7 +247,7 @@ export function UserFormModal({
               <option value={0}>Selecciona un rol...</option>
               {allowedRoles.map((role) => (
                 <option key={role.id} value={role.id}>
-                  {formatRoleLabel(role.name)} ({role.name})
+                  {formatRoleLabel(role.name)}
                 </option>
               ))}
             </Select>
@@ -303,7 +303,7 @@ export function UserFormModal({
               <option value={0}>Selecciona un rol...</option>
               {allowedRoles.map((role) => (
                 <option key={role.id} value={role.id}>
-                  {formatRoleLabel(role.name)} ({role.name})
+                  {formatRoleLabel(role.name)}
                 </option>
               ))}
             </Select>

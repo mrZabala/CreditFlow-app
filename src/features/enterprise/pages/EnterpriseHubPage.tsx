@@ -68,13 +68,13 @@ export function EnterpriseHubPage() {
         feedback,
       }),
     onSuccess: () => {
-      toast.success('Evaluación QA registrada.');
+      toast.success('Evaluación de calidad registrada.');
       setSelectedAction(null);
       setFeedback('');
       qc.invalidateQueries({ queryKey: ['enterprise', 'qa-candidates'] });
       qc.invalidateQueries({ queryKey: ['enterprise', 'qa-evals'] });
     },
-    onError: (err: Error) => toast.error(err.message || 'Error al guardar QA.'),
+    onError: (err: Error) => toast.error(err.message || 'Error al guardar la evaluación.'),
   });
 
   const now = new Date();
@@ -163,16 +163,16 @@ export function EnterpriseHubPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Centro Enterprise BPO — Calidad, Comisiones y Banco</h1>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Calidad, Comisiones y Conciliación Bancaria</h1>
         <p className="text-sm text-slate-400">
-          Conciliación bancaria masiva, archivo de retorno al banco, auditoría QA, nómina de comisiones y webhook de telefonía.
+          Conciliación de pagos bancarios, archivo de retorno al banco, revisión de calidad, cálculo de comisiones e integración telefónica.
         </p>
       </div>
 
       <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
         {[
           { key: 'reconcile' as const, label: 'Conciliación y Retorno Banco', icon: FileSpreadsheet },
-          { key: 'qa' as const, label: 'Calidad (QA Auditoría)', icon: ClipboardCheck },
+          { key: 'qa' as const, label: 'Revisión de Calidad', icon: ClipboardCheck },
           { key: 'commissions' as const, label: 'Comisiones y Bonos', icon: Award },
           { key: 'telephony' as const, label: 'Telefonía / Webhooks', icon: PhoneCall },
         ].map((item) => {
@@ -256,7 +256,7 @@ export function EnterpriseHubPage() {
       {tab === 'qa' && (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
           <div className="xl:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">Gestiones Recientes para Auditar (QA)</h2>
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">Gestiones recientes por revisar</h2>
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-xs">
                 <thead className="bg-slate-50 dark:bg-slate-950">
@@ -311,7 +311,7 @@ export function EnterpriseHubPage() {
           <div className="xl:col-span-5 space-y-4">
             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                Scorecard QA {selectedAction ? `— ${selectedAction.agentName} (#${selectedAction.actionId})` : '(selecciona una gestión)'}
+                Evaluación de calidad {selectedAction ? `— ${selectedAction.agentName} (#${selectedAction.actionId})` : '(selecciona una gestión)'}
               </h3>
               {selectedAction && (
                 <>
@@ -353,7 +353,7 @@ export function EnterpriseHubPage() {
                     onClick={() => createQaMutation.mutate()}
                     className="w-full rounded-xl bg-emerald-600 py-2 text-xs font-bold text-white cursor-pointer"
                   >
-                    Guardar Evaluación QA
+                    Guardar evaluación
                   </button>
                 </>
               )}
@@ -511,8 +511,8 @@ export function EnterpriseHubPage() {
             {canManageCommissionRules && (
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-7">
                 <input value={ruleName} onChange={(e) => setRuleName(e.target.value)} placeholder="Nombre regla" className="sm:col-span-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white" />
-                <input type="number" value={minDpd} onChange={(e) => setMinDpd(e.target.value)} placeholder="Min DPD" className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white" />
-                <input type="number" value={maxDpd} onChange={(e) => setMaxDpd(e.target.value)} placeholder="Max DPD" className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+                <input type="number" value={minDpd} onChange={(e) => setMinDpd(e.target.value)} placeholder="Días mín." className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+                <input type="number" value={maxDpd} onChange={(e) => setMaxDpd(e.target.value)} placeholder="Días máx." className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white" />
                 <input type="number" step="0.1" value={pct} onChange={(e) => setPct(e.target.value)} placeholder="% Recup." className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white" />
                 <input type="number" value={cardBonus} onChange={(e) => setCardBonus(e.target.value)} placeholder="Bono TC" className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white" />
                 <button type="button" disabled={!ruleName || createRuleMutation.isPending} onClick={() => createRuleMutation.mutate()} className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#2583EB] px-3 py-2 text-xs font-bold text-white cursor-pointer">

@@ -289,7 +289,7 @@ export const PHONE_TYPE_LABELS: Record<PhoneType, string> = {
 };
 
 export const CARD_LEAD_STAGE_LABELS: Record<CardLeadStage, string> = {
-  [CardLeadStage.Lead]: 'Lead',
+  [CardLeadStage.Lead]: 'Prospecto',
   [CardLeadStage.Contacted]: 'Contactado',
   [CardLeadStage.OfferPresented]: 'Oferta Presentada',
   [CardLeadStage.Documentation]: 'Documentación',
@@ -305,7 +305,7 @@ export const PAYMENT_RECONCILIATION_LABELS: Record<PaymentReconciliationStatus, 
 };
 
 export const AGENT_LIVE_STATUS_LABELS: Record<AgentLiveStatus, string> = {
-  [AgentLiveStatus.Offline]: 'OFFLINE',
+  [AgentLiveStatus.Offline]: 'DESCONECTADO',
   [AgentLiveStatus.Available]: 'DISPONIBLE',
   [AgentLiveStatus.InManagement]: 'EN GESTIÓN',
   [AgentLiveStatus.OnBreak]: 'PAUSA',

@@ -23,6 +23,7 @@ import { NotificationsPage } from '@/features/notifications/pages/NotificationsP
 import { SettingsPage } from '@/features/settings/pages/SettingsPage';
 import { UsersManagementPage } from '@/features/users/pages/UsersManagementPage';
 import { PortfoliosListPage } from '@/features/portfolios/pages/PortfoliosListPage';
+import { ImportPortfolioPage } from '@/features/portfolios/pages/ImportPortfolioPage';
 import { PortfolioDetailPage } from '@/features/portfolios/pages/PortfolioDetailPage';
 import { MyPortfolioPage } from '@/features/portfolios/pages/MyPortfolioPage';
 import { TeamsManagementPage } from '@/features/teams/pages/TeamsManagementPage';
@@ -141,6 +142,14 @@ export function AppRoutes() {
           element={
             <ProtectedRoute requiredPermission={SecurityPolicies.CanViewAllPortfolios}>
               <PortfoliosListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/portfolios/import"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanManagePortfolios}>
+              <ImportPortfolioPage />
             </ProtectedRoute>
           }
         />

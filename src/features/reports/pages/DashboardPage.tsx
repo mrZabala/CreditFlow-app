@@ -778,7 +778,7 @@ function AdminTeamPerformanceDashboard() {
 
           <div className="grid gap-6 lg:grid-cols-12">
             <Card className="lg:col-span-7">
-              <CardHeader title="Antigüedad de Mora (Aging)" />
+              <CardHeader title="Antigüedad del Atraso" />
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={agingQuery.data ?? []}>
@@ -953,7 +953,7 @@ export function AnalystIntelligenceDashboard() {
           <CardHeader
             title={`Radar de Alertas Tempranas (${atRiskCollectors.length} gestor(es) en riesgo de meta)`}
             description="Detección analítica para escalar al Administrador y balancear asignaciones antes del cierre"
-            action={<Badge tone="warning">Auditoría Analyst</Badge>}
+            action={<Badge tone="warning">Alerta de meta</Badge>}
           />
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {atRiskCollectors.map((col) => (
@@ -983,7 +983,7 @@ export function AnalystIntelligenceDashboard() {
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-7">
           <CardHeader
-            title="Antigüedad de Mora (Aging)"
+            title="Antigüedad del Atraso"
             description="Tramos de atraso de toda la cartera crediticia"
           />
           <div className="h-64 w-full">
@@ -1050,7 +1050,7 @@ export function DashboardPage() {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Panel de Plataforma SaaS · SuperAdmin"
+          title="Panel General de Empresas"
           description="Administración global de empresas (tenants), usuarios y carteras de la plataforma CreditFlow."
           actions={
             <Link to="/tenants">
@@ -1060,10 +1060,10 @@ export function DashboardPage() {
         />
         <Card>
           <p className="text-sm text-slate-600 dark:text-slate-300">
-            Tu rol <strong className="text-[#092B59] dark:text-white">SuperAdmin</strong> administra
+            Tu rol <strong className="text-[#092B59] dark:text-white">Administrador General</strong> administra
             empresas multi-tenant y configuraciones globales. Usa{' '}
             <Link to="/tenants" className="font-semibold text-[#2583EB] hover:underline">
-              Empresas (Tenants)
+              Empresas
             </Link>{' '}
             para aprobar, activar o suspender inquilinos.
           </p>

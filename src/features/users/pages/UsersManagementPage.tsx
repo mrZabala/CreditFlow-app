@@ -126,9 +126,9 @@ export function UsersManagementPage() {
               }}
             >
               <option value="">Todos los roles</option>
-              <option value={AppRoles.TenantAdmin}>Administrador (TenantAdmin)</option>
+              <option value={AppRoles.TenantAdmin}>Administrador</option>
               <option value={AppRoles.Supervisor}>Supervisor</option>
-              <option value={AppRoles.Collector}>Agente (Collector)</option>
+              <option value={AppRoles.Collector}>Agente</option>
             </Select>
           </div>
 

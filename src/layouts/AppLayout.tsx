@@ -70,9 +70,9 @@ interface NavItem {
 
 const PILLARS: { id: PillarId; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'home', label: 'Inicio', icon: LayoutDashboard },
-  { id: 'operations', label: 'Operaciones', icon: PhoneCall },
+  { id: 'operations', label: 'Cobros', icon: PhoneCall },
   { id: 'supervision', label: 'Supervisión', icon: ShieldCheck },
-  { id: 'control', label: 'Control y Auditoría', icon: ShieldAlert },
+  { id: 'control', label: 'Control y Reportes', icon: ShieldAlert },
   { id: 'settings', label: 'Ajustes', icon: Settings },
 ];
 
@@ -80,16 +80,16 @@ const NAV_ITEMS: NavItem[] = [
 
   {
     to: '/tenants',
-    label: 'Empresas (Tenants)',
-    description: 'Gestión SaaS multi-empresa',
+    label: 'Empresas',
+    description: 'Administración de empresas registradas',
     icon: Building2,
     permission: SecurityPolicies.SuperAdminOnly,
     pillar: 'home',
   },
   {
     to: '/dashboard',
-    label: 'Dashboard Ejecutivo',
-    description: 'KPIs globales y resumen diario',
+    label: 'Resumen General',
+    description: 'Indicadores y resumen del día',
     icon: LayoutDashboard,
     permission: null,
     hideForRoles: [AppRoles.SuperAdmin],
@@ -97,8 +97,8 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     to: '/my-day',
-    label: 'Mi Día / Cola',
-    description: 'Cola priorizada y Power Dialer',
+    label: 'Mi Día',
+    description: 'Casos ordenados por prioridad',
     icon: CalendarClock,
     permission: SecurityPolicies.CanWorkAssignedPortfolio,
     hideForRoles: [AppRoles.SuperAdmin],
@@ -107,7 +107,7 @@ const NAV_ITEMS: NavItem[] = [
 
   {
     to: '/clients',
-    label: 'Clientes (Ficha 360°)',
+    label: 'Clientes',
     description: 'Directorio, teléfonos y gestiones',
     icon: Users,
     permission: SecurityPolicies.CanWorkAssignedPortfolio,
@@ -124,7 +124,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     to: '/card-sales',
     label: 'Venta de Tarjetas',
-    description: 'Pipeline comercial de tarjetas',
+    description: 'Seguimiento comercial de tarjetas',
     icon: CreditCard,
     permission: SecurityPolicies.CanManageCardSales,
     pillar: 'operations',
@@ -132,16 +132,16 @@ const NAV_ITEMS: NavItem[] = [
 
   {
     to: '/supervisor-crm',
-    label: 'Centro Supervisor',
-    description: 'Carga/conteo 2 fases, gestión y DPD',
+    label: 'Centro del Supervisor',
+    description: 'Subir carteras, revisar y asignar casos',
     icon: ShieldCheck,
     permission: SecurityPolicies.CanViewAllPortfolios,
     pillar: 'supervision',
   },
   {
     to: '/portfolios',
-    label: 'Carteras y Lotes',
-    description: 'Historial de lotes e importaciones',
+    label: 'Carteras',
+    description: 'Lista de carteras y cargas anteriores',
     icon: FolderKanban,
     permission: SecurityPolicies.CanViewAllPortfolios,
     pillar: 'supervision',
@@ -149,7 +149,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     to: '/assignment',
     label: 'Asignación y Campañas',
-    description: 'Distribución de casos por agente',
+    description: 'Reparto de casos por agente',
     icon: Shuffle,
     permission: SecurityPolicies.CanManagePortfolios,
     pillar: 'supervision',
@@ -157,15 +157,15 @@ const NAV_ITEMS: NavItem[] = [
   {
     to: '/teams',
     label: 'Equipos y Metas',
-    description: 'Objetivos y productividad',
+    description: 'Objetivos y resultados del equipo',
     icon: UsersRound,
     permission: SecurityPolicies.CanViewTeamPerformance,
     pillar: 'supervision',
   },
   {
     to: '/attendance',
-    label: 'Asistencia (WFM)',
-    description: 'Turnos, pausas y control horario',
+    label: 'Asistencia y Horarios',
+    description: 'Turnos, pausas y control de horario',
     icon: Clock,
     permission: SecurityPolicies.CanManageWfm,
     pillar: 'supervision',
@@ -173,16 +173,16 @@ const NAV_ITEMS: NavItem[] = [
 
   {
     to: '/audit',
-    label: 'Auditoría General',
-    description: 'Trazabilidad inmutable y Diff',
+    label: 'Historial de Actividad',
+    description: 'Registro completo de acciones',
     icon: ShieldAlert,
     permission: SecurityPolicies.CanViewAuditLogs,
     pillar: 'control',
   },
   {
     to: '/reports',
-    label: 'Reportes y KPIs',
-    description: 'Analítica y exportaciones',
+    label: 'Reportes',
+    description: 'Resultados y descargas',
     icon: BarChart3,
     permission: SecurityPolicies.CanViewReports,
     pillar: 'control',
@@ -190,15 +190,15 @@ const NAV_ITEMS: NavItem[] = [
   {
     to: '/enterprise',
     label: 'Calidad y Comisiones',
-    description: 'QA, conciliación bancaria y nómina',
+    description: 'Revisión de calidad, pagos y comisiones',
     icon: Award,
     permission: SecurityPolicies.CanApproveOperations,
     pillar: 'control',
   },
   {
     to: '/legal',
-    label: 'Legal y Reglas',
-    description: 'Casos >120 DPD y escalamiento',
+    label: 'Cobro Legal y Reglas',
+    description: 'Casos con más de 120 días de atraso',
     icon: Gavel,
     permission: SecurityPolicies.CanApproveOperations,
     pillar: 'control',
@@ -207,7 +207,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     to: '/users',
     label: 'Usuarios y Roles',
-    description: 'Cuentas, roles y accesos',
+    description: 'Cuentas, permisos y accesos',
     icon: UserCog,
     permission: SecurityPolicies.CanManageUsers,
     pillar: 'settings',
@@ -215,7 +215,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     to: '/settings',
     label: 'Configuración',
-    description: 'Bancos, tipificaciones y SystemSettings',
+    description: 'Bancos, motivos de gestión y reglas',
     icon: Settings,
     permission: SecurityPolicies.AdminOnly,
     pillar: 'settings',
@@ -242,7 +242,7 @@ function getRoleTheme(role?: string | null) {
       };
     default:
       return {
-        modeLabel: role === AppRoles.SuperAdmin ? 'Backoffice SaaS' : 'Modo Administrador',
+        modeLabel: role === AppRoles.SuperAdmin ? 'Administración General' : 'Modo Administrador',
         railBg: 'bg-[#162945]',
         pillClass: 'bg-sky-100 text-sky-900 ring-sky-200 dark:bg-sky-900/40 dark:text-sky-200 dark:ring-sky-700/50',
         activeBtn: 'bg-[#1D4ED8] text-white',
@@ -348,7 +348,7 @@ export function AppLayout() {
     localStorage.setItem('cf_nav_style', next);
     setOpenMegaPillar(null);
     toast.success(
-      next === 'rail' ? 'Vista cambiada a Icon Rail + Panel Contextual' : 'Vista cambiada a Top Mega-Navbar',
+      next === 'rail' ? 'Vista cambiada a menú lateral' : 'Vista cambiada a menú superior',
     );
   };
 
@@ -437,7 +437,7 @@ export function AppLayout() {
               <button
                 type="button"
                 onClick={toggleNavStyle}
-                title="Cambiar a Barra Superior (Mega-Navbar)"
+                title="Cambiar a menú superior"
                 className="flex h-10 w-10 items-center justify-center rounded-xl text-white/70 hover:bg-white/10 hover:text-white cursor-pointer"
               >
                 <PanelTop className="h-4 w-4" />
@@ -662,7 +662,7 @@ export function AppLayout() {
             <button
               type="button"
               onClick={toggleNavStyle}
-              title={navStyle === 'rail' ? 'Cambiar a Mega-Navbar superior' : 'Cambiar a Icon Rail lateral'}
+              title={navStyle === 'rail' ? 'Cambiar a menú superior' : 'Cambiar a menú lateral'}
               className="hidden lg:inline-flex rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 cursor-pointer"
             >
               {navStyle === 'rail' ? <PanelTop className="h-4 w-4" /> : <PanelLeft className="h-4 w-4" />}

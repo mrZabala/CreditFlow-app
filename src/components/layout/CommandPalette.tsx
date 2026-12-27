@@ -159,7 +159,7 @@ export function CommandPalette({
                           </p>
                         </div>
                       </div>
-                      <span className="text-[11px] font-semibold text-[#2583EB]">Ficha 360° →</span>
+                      <span className="text-[11px] font-semibold text-[#2583EB]">Ver cliente →</span>
                     </button>
                   ))}
                 </div>
@@ -170,7 +170,7 @@ export function CommandPalette({
 
         <div className="flex items-center justify-between border-t border-slate-200 px-4 py-2 text-[11px] text-slate-400 dark:border-slate-800">
           <span className="inline-flex items-center gap-1">
-            <Command className="h-3 w-3" /> Paleta Rápida CreditFlow
+            <Command className="h-3 w-3" /> Búsqueda rápida
           </span>
           <span>ESC para cerrar · Enter para abrir</span>
         </div>

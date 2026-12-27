@@ -103,7 +103,7 @@ export function LegalCollectionsPage() {
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
         {[
           { key: 'cases' as const, label: 'Expedientes Judiciales', icon: Gavel },
-          { key: 'candidates' as const, label: 'Candidatos (>120 DPD)', icon: Scale },
+          { key: 'candidates' as const, label: 'Candidatos (+120 días)', icon: Scale },
           { key: 'automation' as const, label: 'Reglas Automáticas', icon: Zap },
         ].map((t) => {
           const Icon = t.icon;
@@ -143,7 +143,7 @@ export function LegalCollectionsPage() {
                   <td className="px-4 py-3 font-mono font-bold text-slate-900 dark:text-white">{c.caseNumber}</td>
                   <td className="px-4 py-3">
                     <div className="font-semibold text-slate-900 dark:text-white">{c.debtorName}</div>
-                    <div className="text-slate-400">{c.accountNumber} · {c.daysPastDue} DPD</div>
+                    <div className="text-slate-400">{c.accountNumber} · {c.daysPastDue} días de atraso</div>
                   </td>
                   <td className="px-4 py-3">
                     <div>{c.assignedLawyer}</div>
@@ -237,7 +237,7 @@ export function LegalCollectionsPage() {
               <select value={actionType} onChange={(e) => setActionType(e.target.value)} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-white">
                 <option value="ReassignCollector">Reasignar Agente</option>
                 <option value="EscalateSupervisor">Escalar a Supervisor</option>
-                <option value="EscalateLegal">Escalar a Legal (&gt;120 DPD)</option>
+                <option value="EscalateLegal">Enviar a cobro legal (+120 días)</option>
               </select>
             </div>
             <div className="flex gap-2">

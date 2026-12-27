@@ -40,7 +40,7 @@ export function ReportsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Reportes y KPIs BPO</h1>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Reportes e Indicadores</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
             Recuperación real (solo pagos conciliados) por tramo de mora, tasa de contacto, promesas y conversión de tarjetas.
           </p>
@@ -102,7 +102,7 @@ export function ReportsPage() {
           </div>
           <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{data?.cardConversionRate ?? 0}%</p>
           <p className="mt-1 text-xs text-emerald-400">
-            {data?.cardsActivated ?? 0} activadas de {data?.totalCardLeads ?? 0} leads
+            {data?.cardsActivated ?? 0} activadas de {data?.totalCardLeads ?? 0} prospectos
           </p>
         </div>
 

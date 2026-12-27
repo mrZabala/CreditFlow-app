@@ -85,7 +85,7 @@ export function AuditCenterPage() {
       a.download = `auditoria_creditflow_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      toast.success('Auditoría exportada a CSV (evento registrado).');
+      toast.success('Historial descargado correctamente.');
       void logsQuery.refetch();
     } catch {
       toast.error('No se pudo exportar la auditoría.');
@@ -101,7 +101,7 @@ export function AuditCenterPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <ShieldAlert className="h-6 w-6 text-[#2583EB]" /> Auditoría General Inmutable
+            <ShieldAlert className="h-6 w-6 text-[#2583EB]" /> Historial de Actividad
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
             Trazabilidad completa de cargas de cartera, asignaciones, gestiones de agentes, pagos, conciliaciones y accesos.
@@ -243,7 +243,7 @@ export function AuditCenterPage() {
                       onClick={() => setSelectedRow(r)}
                       className="inline-flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 font-semibold text-[#2583EB] cursor-pointer"
                     >
-                      <Eye className="h-3.5 w-3.5" /> Diff
+                      <Eye className="h-3.5 w-3.5" /> Ver cambios
                     </button>
                   </td>
                 </tr>

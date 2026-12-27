@@ -255,7 +255,7 @@ export function SupervisorCrmPage() {
           <ShieldCheck className="h-6 w-6 text-[#2583EB]" /> Centro Operativo de Supervisión
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          Carga y validación con cuadre exacto de cartera, gestión operativa por tramo DPD y asignación inteligente de casos.
+          Sube archivos de cartera con conteo exacto, gestiona casos por días de atraso y repártelos entre tus agentes.
         </p>
       </div>
 
@@ -288,7 +288,7 @@ export function SupervisorCrmPage() {
               tab === 'assign' ? 'bg-[#2583EB] text-white' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
             }`}
           >
-            <Shuffle className="h-4 w-4" /> 3. Asignación por Tramo DPD
+            <Shuffle className="h-4 w-4" /> 3. Reparto por Días de Atraso
           </button>
         )}
       </div>
@@ -370,7 +370,7 @@ export function SupervisorCrmPage() {
 
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-2 text-xs">
-                  <p className="font-bold text-slate-900 dark:text-white">Distribución por Tramo de Mora (DPD)</p>
+                  <p className="font-bold text-slate-900 dark:text-white">Distribución por Días de Atraso</p>
                   {validation.dpdBuckets.map((b) => (
                     <div key={b.bucket} className="flex justify-between border-b border-slate-100 dark:border-slate-800 py-1.5">
                       <span>Tramo {b.bucket} días</span>
@@ -480,7 +480,7 @@ export function SupervisorCrmPage() {
               onChange={(e) => { setDpdBucket(e.target.value); setPageNumber(1); }}
               className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-slate-900 dark:text-white"
             >
-              <option value="">Todos los tramos DPD</option>
+              <option value="">Todos los rangos de atraso</option>
               <option value="0-30">0-30 días</option>
               <option value="31-60">31-60 días</option>
               <option value="61-90">61-90 días</option>
@@ -581,7 +581,7 @@ export function SupervisorCrmPage() {
                   <th className="px-3 py-3">Deudor / Cédula</th>
                   <th className="px-3 py-3">Cuenta / Lote</th>
                   <th className="px-3 py-3 text-right">Saldo Pend.</th>
-                  <th className="px-3 py-3 text-right">DPD</th>
+                  <th className="px-3 py-3 text-right">Días atraso</th>
                   <th className="px-3 py-3">Estado</th>
                   <th className="px-3 py-3">Agente</th>
                   <th className="px-3 py-3">Últ. Gestión</th>
@@ -662,7 +662,7 @@ export function SupervisorCrmPage() {
       {tab === 'assign' && canManage && (
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
           <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Filter className="h-4 w-4 text-[#2583EB]" /> Asignación Segmentada por Tramo de Mora (DPD)
+            <Filter className="h-4 w-4 text-[#2583EB]" /> Asignación por Rango de Días de Atraso
           </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
             <div>

@@ -69,7 +69,7 @@ export function AssignPortfolioModal({
   const handleAssign = async () => {
     if (!batch) return;
     if (selectedIds.length === 0) {
-      setServerError('Selecciona al menos un gestor (Collector) para dividir la cartera.');
+      setServerError('Selecciona al menos un agente para repartir la cartera.');
       return;
     }
     setServerError(null);

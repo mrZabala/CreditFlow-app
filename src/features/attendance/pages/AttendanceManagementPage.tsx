@@ -143,7 +143,7 @@ export function AttendanceManagementPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Control de Asistencia, Horarios y Pausas (WFM)"
+        title="Control de Asistencia, Horarios y Pausas"
         description="Monitor en vivo de agentes de tu empresa, acumulados de tardanzas e interrupciones, horarios con tolerancia y registro de novedades."
         actions={
           <Button
@@ -234,7 +234,7 @@ export function AttendanceManagementPage() {
           ) : liveAgents.length === 0 ? (
             <EmptyState
               icon={<Users className="h-6 w-6" />}
-              title="No hay agentes (Collector) activos en tu empresa"
+              title="No hay agentes activos en tu empresa"
               description="Crea agentes en el módulo Usuarios para monitorear su jornada aquí."
             />
           ) : (
@@ -600,7 +600,7 @@ export function AttendanceManagementPage() {
             description="Registra cuando un agente avisó que llegará tarde o que tiene permiso para retirarse temprano"
           />
           <form onSubmit={handleRegisterNotice} className="grid gap-4 sm:grid-cols-2">
-            <FormField id="notice-user" label="Agente (Collector)" required>
+            <FormField id="notice-user" label="Agente" required>
               <Select
                 id="notice-user"
                 value={noticeUserId}

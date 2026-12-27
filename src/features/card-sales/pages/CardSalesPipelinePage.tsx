@@ -102,10 +102,10 @@ export function CardSalesPipelinePage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-            Venta de Tarjetas (Pipeline)
+            Seguimiento de Venta de Tarjetas
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Seguimiento de campañas de colocación y cross-selling desde Lead hasta Activación.
+            Control de solicitudes de tarjetas desde el primer contacto hasta su activación.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -134,7 +134,7 @@ export function CardSalesPipelinePage() {
             onClick={() => setCreateOpen(true)}
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#2583EB] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1d6fd1] cursor-pointer"
           >
-            <Plus className="h-4 w-4" /> Nuevo Lead
+            <Plus className="h-4 w-4" /> Nuevo Prospecto
           </button>
         </div>
       </div>

@@ -99,7 +99,7 @@ export function formatRoleLabel(role: string | null | undefined): string {
   if (!role) return 'Sin rol';
   switch (role) {
     case AppRoles.SuperAdmin:
-      return 'SuperAdmin';
+      return 'Administrador General';
     case AppRoles.TenantAdmin:
     case AppRoles.Admin:
       return 'Administrador';

@@ -16,7 +16,6 @@ import { Input, Select } from '@/components/forms/FormFields';
 import { Pagination } from '@/components/tables/Pagination';
 import { RequirePermission } from '@/features/auth/components/RequirePermission';
 import { AssignPortfolioModal } from '@/features/portfolios/components/AssignPortfolioModal';
-import { ImportPortfolioModal } from '@/features/portfolios/components/ImportPortfolioModal';
 import { usePortfolioBatchesPaged } from '@/features/portfolios/hooks';
 import type { PortfolioBatchDto } from '@/features/portfolios/types';
 
@@ -25,7 +24,6 @@ export function PortfoliosListPage() {
   const [pageSize, setPageSize] = useState(20);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('');
-  const [importOpen, setImportOpen] = useState(false);
   const [assigningBatch, setAssigningBatch] = useState<PortfolioBatchDto | null>(null);
 
   const debouncedSearch = useDebounce(search, 300);
@@ -45,13 +43,13 @@ export function PortfoliosListPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Carteras de Cobro e Importación Masiva"
-        description="Carga archivos de cualquier banco o entidad (CSV, Excel, TXT, PDF), contabiliza registros y divídelos entre gestores."
+        title="Carteras de Cobro"
+        description="Sube archivos de cualquier banco o comercio, revisa cuántas cuentas traen y repártelas entre tus agentes."
         actions={
           <RequirePermission permission={SecurityPolicies.CanManagePortfolios}>
-            <Button onClick={() => setImportOpen(true)} leftIcon={<FileUp className="h-4 w-4" />}>
-              Importar cartera
-            </Button>
+            <Link to="/portfolios/import">
+              <Button leftIcon={<FileUp className="h-4 w-4" />}>Subir cartera</Button>
+            </Link>
           </RequirePermission>
         }
       />
@@ -100,13 +98,13 @@ export function PortfoliosListPage() {
       ) : filteredItems.length === 0 ? (
         <EmptyState
           icon={<FolderKanban className="h-6 w-6" />}
-          title="No hay carteras importadas"
-          description="Sube el primer archivo CSV, Excel, TXT o PDF de cualquier entidad para contabilizar registros y asignarlos a tus gestores."
+          title="No hay carteras cargadas"
+          description="Sube el primer archivo de Excel, CSV, texto o PDF para contar las cuentas y repartirlas entre tus agentes."
           action={
             <RequirePermission permission={SecurityPolicies.CanManagePortfolios}>
-              <Button onClick={() => setImportOpen(true)} leftIcon={<FileUp className="h-4 w-4" />}>
-                Importar cartera
-              </Button>
+              <Link to="/portfolios/import">
+                <Button leftIcon={<FileUp className="h-4 w-4" />}>Subir cartera</Button>
+              </Link>
             </RequirePermission>
           }
         />
@@ -123,7 +121,7 @@ export function PortfoliosListPage() {
                     Tipo / Archivo
                   </th>
                   <th className="px-4 py-3 text-right text-xs font-semibold uppercase text-slate-500">
-                    Conteo Data
+                    Cuentas
                   </th>
                   <th className="px-4 py-3 text-right text-xs font-semibold uppercase text-slate-500">
                     Deuda / Recuperado
@@ -227,8 +225,6 @@ export function PortfoliosListPage() {
           )}
         </Card>
       )}
-
-      <ImportPortfolioModal open={importOpen} onClose={() => setImportOpen(false)} />
 
       <AssignPortfolioModal
         open={Boolean(assigningBatch)}

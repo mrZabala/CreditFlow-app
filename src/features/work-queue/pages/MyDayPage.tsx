@@ -23,7 +23,7 @@ export function MyDayPage() {
     { key: 'callbacks', label: 'Callbacks Hoy', count: data?.callbacksToday.length ?? 0, icon: PhoneCall },
     { key: 'promises', label: 'Promesas por Vencer', count: data?.promisesDueOrOverdue.length ?? 0, icon: CalendarClock },
     { key: 'critical', label: 'Mora Crítica (60+ d)', count: data?.criticalDelinquencyAccounts.length ?? 0, icon: AlertTriangle },
-    { key: 'leads', label: 'Leads Tarjetas', count: data?.priorityCardLeads.length ?? 0, icon: CreditCard },
+    { key: 'leads', label: 'Prospectos de Tarjetas', count: data?.priorityCardLeads.length ?? 0, icon: CreditCard },
   ];
 
   const activeAccounts =
@@ -79,7 +79,7 @@ export function MyDayPage() {
             {data?.cardsActivatedThisMonth ?? 0}
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Leads prioritarios: {data?.priorityCardLeads.length ?? 0}
+            Prospectos prioritarios: {data?.priorityCardLeads.length ?? 0}
           </p>
         </div>
 
@@ -184,7 +184,7 @@ export function MyDayPage() {
                         to="/card-sales"
                         className="inline-flex rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800"
                       >
-                        Pipeline
+                        Seguimiento
                       </Link>
                     </td>
                   </tr>

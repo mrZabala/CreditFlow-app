@@ -178,7 +178,7 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Configuración BPO & Sistema</h1>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Configuración de la Empresa</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">
           Bancos, catálogo de tarjetas, árbol de tipificaciones, plantillas de contacto y parámetros globales del tenant.
         </p>
@@ -434,7 +434,7 @@ export function SettingsPage() {
 
       {tab === 'system' && (
         <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 space-y-3">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white">Parámetros Operativos del Tenant</h2>
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">Reglas Generales de la Empresa</h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Configura zona horaria (ej. America/Santo_Domingo), moneda por defecto (DOP/USD), descuentos máximos y días de gracia.
           </p>

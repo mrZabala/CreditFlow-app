@@ -112,7 +112,7 @@ export function TenantsManagementPage() {
       form.adminPassword.length < 8
     ) {
       setServerError(
-        'Completa todos los campos obligatorios de la empresa y del TenantAdmin (contraseña mín. 8 caracteres).',
+        'Completa todos los campos obligatorios de la empresa y del administrador (contraseña mín. 8 caracteres).',
       );
       return;
     }
@@ -122,7 +122,7 @@ export function TenantsManagementPage() {
         maxUsers: Number(form.maxUsers),
       });
       toast.success(
-        `Empresa "${created.companyName || created.name}" creada con su TenantAdmin (@${form.adminUsername}).`,
+        `Empresa "${created.companyName || created.name}" creada con su administrador (@${form.adminUsername}).`,
       );
       setCreateOpen(false);
       setForm(INITIAL_CREATE_FORM);
@@ -153,7 +153,7 @@ export function TenantsManagementPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Backoffice SaaS · Empresas y Tenants (SuperAdmin)"
+        title="Administración de Empresas"
         description="Creación atómica de empresas, configuración de planes/cupos y control de acceso multi-tenant."
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -226,7 +226,7 @@ export function TenantsManagementPage() {
         <EmptyState
           icon={<Building2 className="h-6 w-6" />}
           title="No hay empresas registradas"
-          description="Crea la primera empresa con su Supervisor/TenantAdmin desde el botón superior."
+          description="Crea la primera empresa con su administrador desde el botón superior."
         />
       ) : (
         <Card padding={false} className="overflow-hidden">
@@ -320,8 +320,8 @@ export function TenantsManagementPage() {
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Crear Nueva Empresa (Tenant)"
-        description="Crea la empresa, su configuración base y su primer Supervisor/Administrador (TenantAdmin) en una transacción atómica."
+        title="Crear Nueva Empresa"
+        description="Crea la empresa, su configuración inicial y su primer administrador."
         size="lg"
         footer={
           <>
@@ -334,7 +334,7 @@ export function TenantsManagementPage() {
               isLoading={createMutation.isPending}
               leftIcon={<Plus className="h-4 w-4" />}
             >
-              Crear Empresa y TenantAdmin
+              Crear Empresa y Administrador
             </Button>
           </>
         }
@@ -419,7 +419,7 @@ export function TenantsManagementPage() {
 
           <div className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800">
             <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              2. Primer Administrador / Supervisor (TenantAdmin)
+              2. Primer Administrador de la Empresa
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <FormField id="ta-name" label="Nombre completo" required>
