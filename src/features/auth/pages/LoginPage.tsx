@@ -217,6 +217,14 @@ export function LoginPage() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
+              <div className="mt-1.5 flex justify-end">
+                <Link
+                  to="/forgot-password"
+                  className="text-xs font-semibold text-[#2583EB] hover:text-[#124A91] dark:text-[#60A5FA]"
+                >
+                  ¿Olvidaste tu contraseña?
+                </Link>
+              </div>
             </FormField>
 
             <div className="pt-1">

@@ -71,6 +71,7 @@ export function LoanStatusBadge({ status }: { status: LoanStatus }) {
     [LoanStatus.Overdue]: 'danger',
     [LoanStatus.Paid]: 'purple',
     [LoanStatus.WrittenOff]: 'warning',
+    [LoanStatus.Rejected]: 'danger',
   };
   return <Badge tone={toneMap[status] ?? 'neutral'}>{LOAN_STATUS_LABELS[status] ?? `Estado ${status}`}</Badge>;
 }

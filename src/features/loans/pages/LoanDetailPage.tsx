@@ -1,6 +1,20 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CreditCard, PhoneCall, Receipt } from 'lucide-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  ArrowLeft,
+  Calculator,
+  CheckCircle2,
+  CreditCard,
+  FileText,
+  PhoneCall,
+  Receipt,
+  Send,
+  ShieldAlert,
+  XCircle,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { apiClient } from '@/lib/axios';
 import { SecurityPolicies } from '@/config/permissions';
 import {
   COLLECTION_CHANNEL_LABELS,
@@ -34,18 +48,85 @@ import { CreateCollectionModal } from '@/features/collections/components/CreateC
 
 type TabId = 'installments' | 'payments' | 'collections';
 
+interface PayoffQuoteDto {
+  loanId: number;
+  loanNumber: string;
+  quoteDate: string;
+  validUntil: string;
+  validityHours: number;
+  pendingPrincipal: number;
+  pendingInterest: number;
+  pendingLateFee: number;
+  grossPayoffAmount: number;
+  discountPercentage: number;
+  discountAmount: number;
+  netPayoffAmount: number;
+}
+
 export function LoanDetailPage() {
   const { id } = useParams();
   const loanId = Number(id);
+  const qc = useQueryClient();
 
   const [activeTab, setActiveTab] = useState<TabId>('installments');
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [collectionModalOpen, setCollectionModalOpen] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<PaymentDto | null>(null);
+  const [payoffQuote, setPayoffQuote] = useState<PayoffQuoteDto | null>(null);
+  const [discountPct, setDiscountPct] = useState('0');
+  const [loadingQuote, setLoadingQuote] = useState(false);
 
   const loanQuery = useLoanDetail(loanId);
   const paymentsQuery = usePaymentsByLoan(loanId);
   const collectionsQuery = useCollectionsByLoan(loanId);
+
+  const lifecycleMutation = useMutation({
+    mutationFn: async ({ action, reason }: { action: 'approve' | 'reject' | 'disburse' | 'write-off'; reason?: string }) => {
+      const res = await apiClient.post(`/loans/${loanId}/${action}`, reason ? { reason } : {});
+      return res.data;
+    },
+    onSuccess: (_, vars) => {
+      const labels: Record<string, string> = {
+        approve: 'Préstamo aprobado.',
+        reject: 'Préstamo rechazado.',
+        disburse: 'Préstamo desembolsado.',
+        'write-off': 'Préstamo enviado a castigo de cartera.',
+      };
+      toast.success(labels[vars.action] ?? 'Estado actualizado.');
+      qc.invalidateQueries({ queryKey: ['loans'] });
+      void loanQuery.refetch();
+    },
+    onError: (err: any) => toast.error(err?.message || 'No se pudo actualizar el estado del préstamo.'),
+  });
+
+  const handleFetchPayoffQuote = async () => {
+    setLoadingQuote(true);
+    try {
+      const res = await apiClient.get<PayoffQuoteDto>(`/loans/${loanId}/payoff-quote`, {
+        params: { discountPercentage: Number(discountPct) || 0 },
+      });
+      setPayoffQuote(res.data);
+      toast.success('Cotización de liquidación calculada.');
+    } catch (err: any) {
+      toast.error(err?.message || 'No se pudo calcular la liquidación.');
+    } finally {
+      setLoadingQuote(false);
+    }
+  };
+
+  const handleOpenDocument = async (type: 'amortization' | 'statement' | 'payoff-letter') => {
+    try {
+      const res = await apiClient.get<string>(`/loans/${loanId}/document/${type}`, {
+        responseType: 'text',
+      });
+      const blob = new Blob([res.data], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank', 'noopener,noreferrer');
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (err: any) {
+      toast.error(err?.message || 'No se pudo generar el documento.');
+    }
+  };
 
   if (loanQuery.isLoading) {
     return (
@@ -177,6 +258,160 @@ export function LoanDetailPage() {
             <p className="font-medium">{formatDate(loan.firstPaymentDate)}</p>
           </div>
         </div>
+      </Card>
+
+      {/* Lifecycle, Payoff Quote & Printable Documents */}
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-400 mr-1">
+              Ciclo de vida:
+            </span>
+            <RequirePermission permission={SecurityPolicies.CanApproveOperations}>
+              {loan.status === LoanStatus.Requested && (
+                <>
+                  <Button
+                    size="sm"
+                    onClick={() => lifecycleMutation.mutate({ action: 'approve' })}
+                    isLoading={lifecycleMutation.isPending}
+                    leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
+                  >
+                    Aprobar
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      const reason = window.prompt('Motivo del rechazo (opcional):') ?? undefined;
+                      lifecycleMutation.mutate({ action: 'reject', reason });
+                    }}
+                    leftIcon={<XCircle className="h-3.5 w-3.5" />}
+                  >
+                    Rechazar
+                  </Button>
+                </>
+              )}
+              {loan.status === LoanStatus.Approved && (
+                <Button
+                  size="sm"
+                  onClick={() => lifecycleMutation.mutate({ action: 'disburse' })}
+                  isLoading={lifecycleMutation.isPending}
+                  leftIcon={<Send className="h-3.5 w-3.5" />}
+                >
+                  Desembolsar
+                </Button>
+              )}
+              {(loan.status === LoanStatus.Current || loan.status === LoanStatus.Overdue) && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    if (window.confirm('¿Confirmas enviar este préstamo a Castigo de Cartera (Write-Off)?')) {
+                      const reason = window.prompt('Motivo del castigo (opcional):') ?? undefined;
+                      lifecycleMutation.mutate({ action: 'write-off', reason });
+                    }
+                  }}
+                  leftIcon={<ShieldAlert className="h-3.5 w-3.5" />}
+                >
+                  Castigar Cartera
+                </Button>
+              )}
+            </RequirePermission>
+            <div className="flex items-center gap-1.5 ml-2">
+              <input
+                type="number"
+                min={0}
+                max={100}
+                step="0.5"
+                value={discountPct}
+                onChange={(e) => setDiscountPct(e.target.value)}
+                title="% Descuento autorizado"
+                placeholder="% Desc."
+                className="w-20 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-900"
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void handleFetchPayoffQuote()}
+                isLoading={loadingQuote}
+                leftIcon={<Calculator className="h-3.5 w-3.5" />}
+              >
+                Cotizar Liquidación
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+              Documentos PDF:
+            </span>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => void handleOpenDocument('amortization')}
+              leftIcon={<FileText className="h-3.5 w-3.5" />}
+            >
+              Amortización
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => void handleOpenDocument('statement')}
+              leftIcon={<FileText className="h-3.5 w-3.5" />}
+            >
+              Estado de Cuenta
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => void handleOpenDocument('payoff-letter')}
+              leftIcon={<FileText className="h-3.5 w-3.5" />}
+            >
+              Carta de Saldo
+            </Button>
+          </div>
+        </div>
+
+        {payoffQuote && (
+          <div className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-50/70 p-4 text-xs dark:bg-emerald-950/30">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <p className="font-bold text-emerald-800 dark:text-emerald-300">
+                Cotización de Liquidación Anticipada — Válida hasta {formatDateTime(payoffQuote.validUntil)} ({payoffQuote.validityHours}h)
+              </p>
+              <button
+                type="button"
+                onClick={() => setPayoffQuote(null)}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                Cerrar
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+              <div>
+                <p className="text-slate-500">Capital Pendiente</p>
+                <p className="font-semibold tabular-nums">{formatCurrency(payoffQuote.pendingPrincipal)}</p>
+              </div>
+              <div>
+                <p className="text-slate-500">Interés Devengado</p>
+                <p className="font-semibold tabular-nums">{formatCurrency(payoffQuote.pendingInterest)}</p>
+              </div>
+              <div>
+                <p className="text-slate-500">Mora Pendiente</p>
+                <p className="font-semibold tabular-nums text-rose-600">{formatCurrency(payoffQuote.pendingLateFee)}</p>
+              </div>
+              <div>
+                <p className="text-slate-500">Descuento ({payoffQuote.discountPercentage}%)</p>
+                <p className="font-semibold tabular-nums text-sky-600">-{formatCurrency(payoffQuote.discountAmount)}</p>
+              </div>
+              <div>
+                <p className="text-slate-500">Total Neto a Saldar Hoy</p>
+                <p className="text-base font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">
+                  {formatCurrency(payoffQuote.netPayoffAmount)}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
       </Card>
 
       {/* Tabs */}

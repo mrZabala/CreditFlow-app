@@ -71,6 +71,15 @@ export function NotificationsPage() {
     onError: () => toast.error('No se pudieron actualizar las notificaciones.'),
   });
 
+  const retryMutation = useMutation({
+    mutationFn: (id: number) => api.post(`/notifications/${id}/retry`),
+    onSuccess: () => {
+      toast.success('Notificación reencolada para envío.');
+      qc.invalidateQueries({ queryKey: ['notifications'] });
+    },
+    onError: () => toast.error('No se pudo reintentar el envío.'),
+  });
+
   const items = data?.items ?? [];
   const totalCount = data?.totalCount ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / 20));
@@ -155,15 +164,27 @@ export function NotificationsPage() {
                     Destinatario: {n.recipient || 'N/A'} · {formatDateTime(n.creationDate)}
                   </p>
                 </div>
-                {!n.isRead && (
-                  <Button
-                    variant="outline"
-                    onClick={() => markReadMutation.mutate(n.id)}
-                    leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
-                  >
-                    Marcar leída
-                  </Button>
-                )}
+                <div className="flex items-center gap-2 shrink-0">
+                  {n.status === 'Failed' && (
+                    <Button
+                      variant="outline"
+                      onClick={() => retryMutation.mutate(n.id)}
+                      isLoading={retryMutation.isPending}
+                      leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
+                    >
+                      Reintentar
+                    </Button>
+                  )}
+                  {!n.isRead && (
+                    <Button
+                      variant="outline"
+                      onClick={() => markReadMutation.mutate(n.id)}
+                      leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
+                    >
+                      Marcar leída
+                    </Button>
+                  )}
+                </div>
               </div>
             ))}
           </div>

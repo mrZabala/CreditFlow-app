@@ -80,16 +80,63 @@ export function EnterpriseHubPage() {
   });
 
   // Commissions
+  const now = new Date();
+  const defaultFrom = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+  const defaultTo = now.toISOString().slice(0, 10);
+  const [commFrom, setCommFrom] = useState(defaultFrom);
+  const [commTo, setCommTo] = useState(defaultTo);
+  const [settlementLabel, setSettlementLabel] = useState('');
+
   const { data: rules = [] } = useQuery({
     queryKey: ['enterprise', 'comm-rules'],
     queryFn: enterpriseApi.getCommissionRules,
     enabled: tab === 'commissions',
   });
   const { data: payroll = [] } = useQuery({
-    queryKey: ['enterprise', 'comm-calc'],
-    queryFn: enterpriseApi.calculateCommissions,
+    queryKey: ['enterprise', 'comm-calc', commFrom, commTo],
+    queryFn: () => enterpriseApi.calculateCommissions(commFrom, commTo),
     enabled: tab === 'commissions',
   });
+  const { data: settlements = [] } = useQuery({
+    queryKey: ['enterprise', 'comm-settlements'],
+    queryFn: enterpriseApi.getCommissionSettlements,
+    enabled: tab === 'commissions',
+  });
+
+  const closePeriodMutation = useMutation({
+    mutationFn: () =>
+      enterpriseApi.closeCommissionPeriod({
+        periodLabel: settlementLabel.trim() || `Corte ${commFrom} a ${commTo}`,
+        from: commFrom,
+        to: commTo,
+      }),
+    onSuccess: () => {
+      toast.success('Período de comisiones cerrado y registrado.');
+      setSettlementLabel('');
+      qc.invalidateQueries({ queryKey: ['enterprise', 'comm-settlements'] });
+    },
+    onError: (err: any) => toast.error(err?.message || 'No se pudo cerrar el período.'),
+  });
+
+  const handleExportPayrollCsv = () => {
+    if (payroll.length === 0) {
+      toast.error('No hay registros para exportar.');
+      return;
+    }
+    const header = 'Agente,RecuperadoConciliado,ComisionCobranza,TarjetasActivadas,BonoTarjetas,TotalPagar,Moneda';
+    const rows = payroll.map(
+      (p) =>
+        `"${p.agentName.replace(/"/g, '""')}",${p.reconciledRecoveryAmount},${p.recoveryCommissionAmount},${p.validatedCardsActivated},${p.cardBonusAmount},${p.totalPayout},${p.currency}`,
+    );
+    const csv = [header, ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `nomina_comisiones_${commFrom}_${commTo}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
   const [ruleName, setRuleName] = useState('');
   const [minDpd, setMinDpd] = useState('0');
   const [maxDpd, setMaxDpd] = useState('30');
@@ -337,8 +384,58 @@ export function EnterpriseHubPage() {
       {tab === 'commissions' && (
         <div className="space-y-6">
           {/* Calculated Payroll */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">Cálculo de Comisiones del Mes (Solo Pagos Conciliados + Tarjetas Activadas)</h2>
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                  Cálculo de Comisiones por Rango (Pagos Conciliados + Tarjetas Activadas)
+                </h2>
+                <p className="text-xs text-slate-400">
+                  Filtra el período, exporta la nómina a CSV o cierra el corte para bloquear el histórico.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="date"
+                  value={commFrom}
+                  onChange={(e) => setCommFrom(e.target.value)}
+                  className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
+                />
+                <span className="text-xs text-slate-400">a</span>
+                <input
+                  type="date"
+                  value={commTo}
+                  onChange={(e) => setCommTo(e.target.value)}
+                  className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
+                />
+                <button
+                  type="button"
+                  onClick={handleExportPayrollCsv}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-500 cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5" /> Exportar CSV
+                </button>
+                {canManageCommissionRules && (
+                  <>
+                    <input
+                      type="text"
+                      value={settlementLabel}
+                      onChange={(e) => setSettlementLabel(e.target.value)}
+                      placeholder="Etiqueta corte (opcional)"
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
+                    />
+                    <button
+                      type="button"
+                      disabled={closePeriodMutation.isPending}
+                      onClick={() => closePeriodMutation.mutate()}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#2583EB] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#1d6fd1] cursor-pointer"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Cerrar Período
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm">
                 <thead className="bg-slate-50 dark:bg-slate-950">
@@ -365,6 +462,53 @@ export function EnterpriseHubPage() {
                 </tbody>
               </table>
             </div>
+          </div>
+
+          {/* Closed Settlements History */}
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              Histórico de Cortes Cerrados ({settlements.length})
+            </h3>
+            {settlements.length === 0 ? (
+              <p className="text-xs text-slate-400">Aún no se han cerrado períodos de comisiones.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-xs">
+                  <thead className="bg-slate-50 dark:bg-slate-950">
+                    <tr>
+                      <th className="px-3 py-2 text-left">Período</th>
+                      <th className="px-3 py-2 text-left">Rango</th>
+                      <th className="px-3 py-2 text-right">Agentes</th>
+                      <th className="px-3 py-2 text-right">Recuperado</th>
+                      <th className="px-3 py-2 text-right">Total Comisiones</th>
+                      <th className="px-3 py-2 text-left">Estado</th>
+                      <th className="px-3 py-2 text-left">Cerrado</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                    {settlements.map((s) => (
+                      <tr key={s.id}>
+                        <td className="px-3 py-2 font-semibold text-slate-900 dark:text-white">{s.periodLabel}</td>
+                        <td className="px-3 py-2 text-slate-400">
+                          {s.periodStart.slice(0, 10)} → {s.periodEnd.slice(0, 10)}
+                        </td>
+                        <td className="px-3 py-2 text-right">{s.agentsCount}</td>
+                        <td className="px-3 py-2 text-right">{formatCurrency(s.totalRecoveryAmount, s.currency)}</td>
+                        <td className="px-3 py-2 text-right font-bold text-emerald-400">
+                          {formatCurrency(s.totalCommissionPayout, s.currency)}
+                        </td>
+                        <td className="px-3 py-2">
+                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-400">
+                            {s.status}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2 text-slate-400">{formatDateTime(s.closedAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
 
           {/* Rules */}

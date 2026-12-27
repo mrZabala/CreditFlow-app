@@ -4,6 +4,8 @@ import { AppLayout } from '@/layouts/AppLayout';
 import { useAuth } from '@/features/auth/AuthContext';
 import { ProtectedRoute } from '@/features/auth/components/RequirePermission';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
+import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage';
+import { ResetPasswordPage } from '@/features/auth/pages/ResetPasswordPage';
 import { ForbiddenPage } from '@/features/auth/pages/ForbiddenPage';
 import { ProfilePage } from '@/features/auth/pages/ProfilePage';
 import { DashboardPage } from '@/features/reports/pages/DashboardPage';
@@ -32,6 +34,7 @@ import { CardSalesPipelinePage } from '@/features/card-sales/pages/CardSalesPipe
 import { AssignmentPage } from '@/features/assignment/pages/AssignmentPage';
 import { EnterpriseHubPage } from '@/features/enterprise/pages/EnterpriseHubPage';
 import { DebtorPortalPage } from '@/features/enterprise/pages/DebtorPortalPage';
+import { LegalCollectionsPage } from '@/features/legal/pages/LegalCollectionsPage';
 
 function RoleHomeRedirect() {
   const { user } = useAuth();
@@ -43,6 +46,8 @@ export function AppRoutes() {
     <Routes>
       {/* Public Auth, Debtor Autopayment Portal & Company Onboarding Routes */}
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/pay/:token" element={<DebtorPortalPage />} />
       <Route path="/onboard" element={<TenantOnboardPage />} />
       <Route path="/register" element={<Navigate to="/login" replace />} />
@@ -103,6 +108,14 @@ export function AppRoutes() {
           element={
             <ProtectedRoute requiredPermission={SecurityPolicies.CanApproveOperations}>
               <EnterpriseHubPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/legal"
+          element={
+            <ProtectedRoute requiredPermission={SecurityPolicies.CanApproveOperations}>
+              <LegalCollectionsPage />
             </ProtectedRoute>
           }
         />

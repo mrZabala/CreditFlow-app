@@ -14,6 +14,7 @@ export enum LoanStatus {
   Overdue = 4,
   Paid = 5,
   WrittenOff = 6,
+  Rejected = 7,
 }
 
 export enum InstallmentStatus {
@@ -149,6 +150,7 @@ export const LOAN_STATUS_LABELS: Record<LoanStatus, string> = {
   [LoanStatus.Overdue]: 'En Mora',
   [LoanStatus.Paid]: 'Pagado',
   [LoanStatus.WrittenOff]: 'Castigado',
+  [LoanStatus.Rejected]: 'Rechazado',
 };
 
 export const INSTALLMENT_STATUS_LABELS: Record<InstallmentStatus, string> = {
@@ -194,6 +196,7 @@ export const LOAN_STATUS_OPTIONS = [
   { value: LoanStatus.Overdue, label: LOAN_STATUS_LABELS[LoanStatus.Overdue] },
   { value: LoanStatus.Paid, label: LOAN_STATUS_LABELS[LoanStatus.Paid] },
   { value: LoanStatus.WrittenOff, label: LOAN_STATUS_LABELS[LoanStatus.WrittenOff] },
+  { value: LoanStatus.Rejected, label: LOAN_STATUS_LABELS[LoanStatus.Rejected] },
 ];
 
 export const INSTALLMENT_STATUS_OPTIONS = [

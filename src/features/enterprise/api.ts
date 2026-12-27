@@ -84,6 +84,20 @@ export interface AgentCommissionSummaryDto {
   currency: string;
 }
 
+export interface CommissionSettlementDto {
+  id: number;
+  periodLabel: string;
+  periodStart: string;
+  periodEnd: string;
+  totalRecoveryAmount: number;
+  totalCommissionPayout: number;
+  agentsCount: number;
+  currency: string;
+  status: string;
+  closedAt: string;
+  notes?: string | null;
+}
+
 export interface PublicDebtorPortalDto {
   maskedDebtorName: string;
   bankName: string;
@@ -142,9 +156,24 @@ export const enterpriseApi = {
   createCommissionRule: (payload: Omit<CommissionRuleDto, 'id' | 'active'>) =>
     apiClient.post<CommissionRuleDto>('/enterprise/commissions/rules', payload).then((r) => r.data),
   deleteCommissionRule: (id: number) => apiClient.delete(`/enterprise/commissions/rules/${id}`),
-  calculateCommissions: () =>
+  calculateCommissions: (from?: string, to?: string) =>
     apiClient
-      .get<AgentCommissionSummaryDto[]>('/enterprise/commissions/calculate')
+      .get<AgentCommissionSummaryDto[]>('/enterprise/commissions/calculate', {
+        params: { from: from || undefined, to: to || undefined },
+      })
+      .then((r) => r.data),
+  getCommissionSettlements: () =>
+    apiClient
+      .get<CommissionSettlementDto[]>('/enterprise/commissions/settlements')
+      .then((r) => r.data),
+  closeCommissionPeriod: (payload: {
+    periodLabel?: string;
+    from: string;
+    to: string;
+    notes?: string;
+  }) =>
+    apiClient
+      .post<CommissionSettlementDto>('/enterprise/commissions/settlements', payload)
       .then((r) => r.data),
   generatePortalLink: (accountId: number) =>
     apiClient
@@ -168,5 +197,28 @@ export const enterpriseApi = {
   ) =>
     apiClient
       .post<{ receiptNumber: string; status: string }>(`/public/portal/${token}/submit-payment`, payload)
+      .then((r) => r.data),
+  checkoutPublicPortalOnline: (
+    token: string,
+    payload: {
+      amount: number;
+      cardholderName: string;
+      cardNumber: string;
+      expiryMonth: string;
+      expiryYear: string;
+      cvv: string;
+      gateway?: string;
+    },
+  ) =>
+    apiClient
+      .post<{
+        receiptNumber: string;
+        authorizationCode: string;
+        gateway: string;
+        status: string;
+        amount: number;
+        currency: string;
+        remainingBalance: number;
+      }>(`/public/portal/${token}/checkout-online`, payload)
       .then((r) => r.data),
 };
