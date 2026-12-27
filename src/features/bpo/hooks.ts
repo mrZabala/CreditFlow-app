@@ -96,10 +96,10 @@ export const useLiveTeamBoard = (enabled = true) =>
     refetchInterval: 30_000,
   });
 
-export const useBpoKpis = (enabled = true) =>
+export const useBpoKpis = (enabled = true, from?: string, to?: string) =>
   useQuery({
-    queryKey: ['bpo', 'kpis'],
-    queryFn: () => bpoApi.getBpoKpis(),
+    queryKey: ['bpo', 'kpis', from ?? '', to ?? ''],
+    queryFn: () => bpoApi.getBpoKpis(from || undefined, to || undefined),
     enabled,
   });
 

@@ -9,10 +9,14 @@ jobs:
   deploy:
     runs-on: self-hosted
     steps:
-      - name: Pull latest changes & rebuild frontend
+      - name: Pull latest changes, run checks & rebuild frontend
         run: |
           cd ~/CreditFlowEnv/CreditFlow-app
           git pull origin main
+          npm ci
+          npx tsc --noEmit
+          npm test -- --run
+          npm run build
           cd ~/CreditFlowEnv
           docker compose up -d --build frontend
           docker image prune -f

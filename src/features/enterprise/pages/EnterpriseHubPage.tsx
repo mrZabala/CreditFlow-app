@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Award,
@@ -14,6 +14,8 @@ import {
 import { toast } from 'sonner';
 import { enterpriseApi, type BatchReconciliationResultDto, type QaActionCandidateDto } from '@/features/enterprise/api';
 import { useBanks } from '@/features/bpo/hooks';
+import { useAuth } from '@/features/auth/AuthContext';
+import { SecurityPolicies, hasPermission } from '@/config/permissions';
 import { COLLECTION_CHANNEL_LABELS } from '@/types/enums';
 import { formatCurrency, formatDateTime } from '@/utils/formatters';
 
@@ -21,6 +23,8 @@ type HubTab = 'reconcile' | 'qa' | 'commissions' | 'telephony';
 
 export function EnterpriseHubPage() {
   const qc = useQueryClient();
+  const { user } = useAuth();
+  const canManageCommissionRules = hasPermission(user?.role, SecurityPolicies.AdminOnly);
   const [tab, setTab] = useState<HubTab>('reconcile');
   const { data: banks = [] } = useBanks();
 
@@ -366,16 +370,18 @@ export function EnterpriseHubPage() {
           {/* Rules */}
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">Reglas de Comisión por Tramo de Mora</h3>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-7">
-              <input value={ruleName} onChange={(e) => setRuleName(e.target.value)} placeholder="Nombre regla" className="sm:col-span-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white" />
-              <input type="number" value={minDpd} onChange={(e) => setMinDpd(e.target.value)} placeholder="Min DPD" className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white" />
-              <input type="number" value={maxDpd} onChange={(e) => setMaxDpd(e.target.value)} placeholder="Max DPD" className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white" />
-              <input type="number" step="0.1" value={pct} onChange={(e) => setPct(e.target.value)} placeholder="% Recup." className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white" />
-              <input type="number" value={cardBonus} onChange={(e) => setCardBonus(e.target.value)} placeholder="Bono TC" className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white" />
-              <button type="button" disabled={!ruleName || createRuleMutation.isPending} onClick={() => createRuleMutation.mutate()} className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#2583EB] px-3 py-2 text-xs font-bold text-white cursor-pointer">
-                <Plus className="h-3.5 w-3.5" /> Agregar
-              </button>
-            </div>
+            {canManageCommissionRules && (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-7">
+                <input value={ruleName} onChange={(e) => setRuleName(e.target.value)} placeholder="Nombre regla" className="sm:col-span-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+                <input type="number" value={minDpd} onChange={(e) => setMinDpd(e.target.value)} placeholder="Min DPD" className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+                <input type="number" value={maxDpd} onChange={(e) => setMaxDpd(e.target.value)} placeholder="Max DPD" className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+                <input type="number" step="0.1" value={pct} onChange={(e) => setPct(e.target.value)} placeholder="% Recup." className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+                <input type="number" value={cardBonus} onChange={(e) => setCardBonus(e.target.value)} placeholder="Bono TC" className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+                <button type="button" disabled={!ruleName || createRuleMutation.isPending} onClick={() => createRuleMutation.mutate()} className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#2583EB] px-3 py-2 text-xs font-bold text-white cursor-pointer">
+                  <Plus className="h-3.5 w-3.5" /> Agregar
+                </button>
+              </div>
+            )}
             <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
               {rules.map((r) => (
                 <div key={r.id} className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-3 text-xs">
@@ -385,16 +391,23 @@ export function EnterpriseHubPage() {
                       {r.minDaysPastDue}-{r.maxDaysPastDue} días · <strong className="text-emerald-400">{r.recoveryCommissionPercentage}%</strong> · Bono TC: {formatCurrency(r.cardActivationBonus, r.currency)}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await enterpriseApi.deleteCommissionRule(r.id);
-                      qc.invalidateQueries({ queryKey: ['enterprise', 'comm-rules'] });
-                    }}
-                    className="p-1.5 text-rose-400 hover:bg-rose-500/10 rounded-lg cursor-pointer"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  {canManageCommissionRules && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await enterpriseApi.deleteCommissionRule(r.id);
+                          qc.invalidateQueries({ queryKey: ['enterprise', 'comm-rules'] });
+                          toast.success('Regla eliminada.');
+                        } catch (err: any) {
+                          toast.error(err?.message || 'No se pudo eliminar la regla.');
+                        }
+                      }}
+                      className="p-1.5 text-rose-400 hover:bg-rose-500/10 rounded-lg cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
               ))}
             </div>

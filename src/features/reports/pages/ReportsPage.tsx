@@ -1,10 +1,36 @@
-﻿import { BarChart3, CheckCircle2, CreditCard, PhoneCall, Trophy } from 'lucide-react';
+import { useState } from 'react';
+import { BarChart3, CheckCircle2, CreditCard, Download, PhoneCall, Trophy } from 'lucide-react';
 import { useBpoKpis } from '@/features/bpo/hooks';
 import { AGENT_SPECIALTY_LABELS } from '@/types/enums';
 import { formatCurrency } from '@/utils/formatters';
 
 export function ReportsPage() {
-  const { data, isLoading } = useBpoKpis(true);
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const { data, isLoading } = useBpoKpis(true, fromDate || undefined, toDate || undefined);
+
+  const exportCsv = () => {
+    if (!data) return;
+    const rows = [
+      ['Agente', 'Especialidad', 'Gestiones', 'Tasa Contacto (%)', 'Recuperado Conciliado', 'Tarjetas Activadas'],
+      ...data.agentRanking.map((ag) => [
+        `"${ag.agentName.replace(/"/g, '""')}"`,
+        AGENT_SPECIALTY_LABELS[ag.specialty] ?? ag.specialty,
+        String(ag.totalActions),
+        String(ag.contactRate),
+        String(ag.reconciledRecovered),
+        String(ag.cardsActivated),
+      ]),
+    ];
+    const csv = rows.map((r) => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `creditflow-reporte-bpo-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   if (isLoading) {
     return <div className="p-8 text-center text-sm text-slate-400">Cargando reportes y KPIs BPO...</div>;
@@ -12,11 +38,36 @@ export function ReportsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Reportes y KPIs BPO</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Recuperación real (solo pagos conciliados) por tramo de mora, tasa de contacto, promesas y conversión de tarjetas.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Reportes y KPIs BPO</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Recuperación real (solo pagos conciliados) por tramo de mora, tasa de contacto, promesas y conversión de tarjetas.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="date"
+            value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}
+            aria-label="Fecha desde"
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+          />
+          <input
+            type="date"
+            value={toDate}
+            onChange={(e) => setToDate(e.target.value)}
+            aria-label="Fecha hasta"
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+          />
+          <button
+            type="button"
+            onClick={exportCsv}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2583EB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1d6fd1] cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" /> Exportar CSV
+          </button>
+        </div>
       </div>
 
       {/* KPI Cards */}

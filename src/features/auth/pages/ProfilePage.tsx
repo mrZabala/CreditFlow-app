@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { RefreshCw, Shield, UserCheck } from 'lucide-react';
+import { KeyRound, RefreshCw, Shield, UserCheck } from 'lucide-react';
 import { toast } from 'sonner';
+import { apiClient as api } from '@/lib/axios';
 import { POLICY_ROLES, SecurityPolicies, hasPermission } from '@/config/permissions';
 import { formatDateTime } from '@/utils/formatters';
 import { Badge } from '@/components/common/Badge';
@@ -12,6 +13,34 @@ import { useAuth } from '@/features/auth/AuthContext';
 export function ProfilePage() {
   const { user, tokenExpiresAt, refreshUser } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [changingPwd, setChangingPwd] = useState(false);
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword.length < 8) {
+      toast.error('La nueva contraseña debe tener al menos 8 caracteres.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast.error('Las contraseñas nuevas no coinciden.');
+      return;
+    }
+    setChangingPwd(true);
+    try {
+      await api.post('/auth/change-password', { currentPassword, newPassword });
+      toast.success('Contraseña actualizada correctamente.');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || 'No se pudo cambiar la contraseña.');
+    } finally {
+      setChangingPwd(false);
+    }
+  };
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -126,6 +155,59 @@ export function ProfilePage() {
           </div>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader
+          title="Cambiar contraseña"
+          description="Actualiza tu contraseña de acceso (revoca sesiones anteriores de refresh token)"
+          action={<KeyRound className="h-5 w-5 text-amber-500" />}
+        />
+        <form onSubmit={handleChangePassword} className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              Contraseña actual
+            </label>
+            <input
+              type="password"
+              required
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              Nueva contraseña (mín. 8)
+            </label>
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              Confirmar nueva contraseña
+            </label>
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+          </div>
+          <div className="sm:col-span-3 flex justify-end">
+            <Button type="submit" isLoading={changingPwd}>
+              Actualizar contraseña
+            </Button>
+          </div>
+        </form>
+      </Card>
     </div>
   );
 }
