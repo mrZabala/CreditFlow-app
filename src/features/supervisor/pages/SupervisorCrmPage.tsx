@@ -191,6 +191,18 @@ export function SupervisorCrmPage() {
     },
   });
 
+  const takeMutation = useMutation({
+    mutationFn: async (accountId: number) => {
+      const res = await apiClient.post(`/supervisor/portfolios/accounts/${accountId}/take`);
+      return res.data;
+    },
+    onSuccess: (res: any) => {
+      toast.success(`Caso ${res.externalAccountNumber || ''} autoasignado a ti.`);
+      qc.invalidateQueries({ queryKey: ['supervisor-accounts'] });
+    },
+    onError: (err: any) => toast.error(err?.message || 'No se pudo autoasignar el caso.'),
+  });
+
   const bulkMutation = useMutation({
     mutationFn: async (payload: { actionType: string; collectorId?: number; newStatus?: number }) => {
       const res = await apiClient.post('/supervisor/portfolios/bulk-action', {
@@ -546,6 +558,14 @@ export function SupervisorCrmPage() {
               />
               <button
                 type="button"
+                disabled={!user?.id || bulkMutation.isPending}
+                onClick={() => user?.id && bulkMutation.mutate({ actionType: 'Reassign', collectorId: user.id })}
+                className="rounded-lg bg-emerald-700 px-3 py-1.5 font-bold text-white cursor-pointer disabled:opacity-50"
+              >
+                Tomar seleccionados
+              </button>
+              <button
+                type="button"
                 disabled={!bulkCollectorId || bulkMutation.isPending}
                 onClick={() => bulkMutation.mutate({ actionType: 'Reassign', collectorId: Number(bulkCollectorId) })}
                 className="rounded-lg bg-[#2583EB] px-3 py-1.5 font-bold text-white cursor-pointer disabled:opacity-50"
@@ -612,22 +632,34 @@ export function SupervisorCrmPage() {
                       <td className="px-3 py-2.5">{PORTFOLIO_ACCOUNT_STATUS_LABELS[a.status] ?? a.status}</td>
                       <td className="px-3 py-2.5">{a.assignedCollectorName || <span className="text-amber-500">Sin asignar</span>}</td>
                       <td className="px-3 py-2.5 text-slate-400">{a.lastActionDate ? formatDate(a.lastActionDate) : 'Nunca'}</td>
-                      <td className="px-3 py-2.5 text-right">
-                        {a.clientId ? (
-                          <Link
-                            to={`/clients/${a.clientId}`}
-                            className="inline-flex items-center rounded-lg bg-[#2583EB]/10 px-2.5 py-1 text-[11px] font-bold text-[#2583EB] hover:bg-[#2583EB] hover:text-white transition"
-                          >
-                            Gestionar →
-                          </Link>
-                        ) : (
-                          <Link
-                            to="/collections"
-                            className="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300"
-                          >
-                            Ver
-                          </Link>
-                        )}
+                      <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          {canManage && a.assignedCollectorId !== user?.id && (
+                            <button
+                              type="button"
+                              disabled={takeMutation.isPending}
+                              onClick={() => takeMutation.mutate(a.id)}
+                              className="inline-flex items-center rounded-lg bg-slate-200 dark:bg-slate-700 px-2.5 py-1 text-[11px] font-semibold text-slate-800 dark:text-slate-100 hover:bg-emerald-700 hover:text-white transition cursor-pointer"
+                            >
+                              Tomar
+                            </button>
+                          )}
+                          {a.clientId ? (
+                            <Link
+                              to={`/clients/${a.clientId}`}
+                              className="inline-flex items-center rounded-lg bg-[#1D4ED8] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#1E40AF] transition"
+                            >
+                              Gestionar →
+                            </Link>
+                          ) : (
+                            <Link
+                              to="/collections"
+                              className="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300"
+                            >
+                              Ver
+                            </Link>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );

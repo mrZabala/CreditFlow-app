@@ -227,26 +227,26 @@ function getRoleTheme(role?: string | null) {
     case AppRoles.Supervisor:
       return {
         modeLabel: 'Modo Supervisor',
-        railBg: 'from-[#1E1B4B] via-[#312E81] to-[#1E1B4B]',
-        pillClass: 'bg-indigo-500/15 text-indigo-700 ring-indigo-500/30 dark:text-indigo-300',
-        activeBtn: 'bg-indigo-500 text-white shadow-lg shadow-indigo-500/30',
-        activeLink: 'bg-indigo-50 text-indigo-900 dark:bg-indigo-500/15 dark:text-indigo-300',
+        railBg: 'bg-[#23254A]',
+        pillClass: 'bg-indigo-100 text-indigo-800 ring-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-200 dark:ring-indigo-700/50',
+        activeBtn: 'bg-[#4F46E5] text-white',
+        activeLink: 'bg-[#EEF2FF] text-[#312E81] dark:bg-[#283048] dark:text-[#C7D2FE]',
       };
     case AppRoles.Collector:
       return {
         modeLabel: 'Modo Agente',
-        railBg: 'from-[#064E3B] via-[#065F46] to-[#022C22]',
-        pillClass: 'bg-emerald-500/15 text-emerald-700 ring-emerald-500/30 dark:text-emerald-300',
-        activeBtn: 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30',
-        activeLink: 'bg-emerald-50 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-300',
+        railBg: 'bg-[#12382C]',
+        pillClass: 'bg-emerald-100 text-emerald-800 ring-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-200 dark:ring-emerald-700/50',
+        activeBtn: 'bg-[#059669] text-white',
+        activeLink: 'bg-[#ECFDF5] text-[#065F46] dark:bg-[#19322C] dark:text-[#A7F3D0]',
       };
     default:
       return {
         modeLabel: role === AppRoles.SuperAdmin ? 'Backoffice SaaS' : 'Modo Administrador',
-        railBg: 'from-[#092B59] via-[#0F3C7A] to-[#071F40]',
-        pillClass: 'bg-[#2583EB]/15 text-[#092B59] ring-[#2583EB]/30 dark:text-[#60A5FA]',
-        activeBtn: 'bg-[#2583EB] text-white shadow-lg shadow-[#2583EB]/30',
-        activeLink: 'bg-[#EAF3FC] text-[#092B59] dark:bg-[#2583EB]/15 dark:text-[#60A5FA]',
+        railBg: 'bg-[#162945]',
+        pillClass: 'bg-sky-100 text-sky-900 ring-sky-200 dark:bg-sky-900/40 dark:text-sky-200 dark:ring-sky-700/50',
+        activeBtn: 'bg-[#1D4ED8] text-white',
+        activeLink: 'bg-[#EFF6FF] text-[#1E3A8A] dark:bg-[#223049] dark:text-[#BFDBFE]',
       };
   }
 }
@@ -364,7 +364,7 @@ export function AppLayout() {
   const activePillarMeta = PILLARS.find((p) => p.id === activePillar);
 
   return (
-    <div className="flex min-h-screen bg-[#F5F7FA] text-slate-900 dark:bg-[#0B1120] dark:text-slate-100">
+    <div className="flex min-h-screen bg-[#F3F4F6] text-[#1F2937] dark:bg-[#141923] dark:text-[#E5E7EB]">
       {/* Mobile backdrop */}
       {mobileOpen && (
         <div
@@ -376,11 +376,11 @@ export function AppLayout() {
       {/* DESKTOP ICON RAIL + CONTEXTUAL SUB-PANEL (Option 1 + Option 4) */}
       {navStyle === 'rail' && (
         <div className="hidden lg:flex shrink-0 sticky top-0 h-screen z-40">
-          {/* Ultra-slim 68px Role-Themed Icon Rail */}
+          {/* Ultra-slim 68px Role-Themed Solid Icon Rail */}
           <aside
             aria-label="Pilares principales"
             className={clsx(
-              'flex w-[68px] flex-col items-center justify-between bg-gradient-to-b py-3.5 text-white shadow-xl',
+              'flex w-[68px] flex-col items-center justify-between py-3.5 text-slate-100 border-r border-black/15',
               roleTheme.railBg,
             )}
           >
@@ -449,7 +449,7 @@ export function AppLayout() {
 
           {/* Contextual Sub-Panel */}
           {subPanelOpen && (
-            <aside className="flex w-60 flex-col border-r border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900">
+            <aside className="flex w-60 flex-col border-r border-[#E5E7EB] bg-[#FAFAFB] dark:border-[#2A3446] dark:bg-[#1B2230]">
               <div className="flex h-16 items-center justify-between border-b border-slate-100 px-4 dark:border-slate-800">
                 <div className="min-w-0">
                   <p className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white truncate">
@@ -571,7 +571,7 @@ export function AppLayout() {
       {/* MAIN CONTENT SHELL */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* TOPBAR (includes Mega-Navbar when navStyle === 'topbar') */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200/75 bg-white/90 px-4 backdrop-blur-md sm:px-6 dark:border-slate-800/90 dark:bg-slate-900/90">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[#E5E7EB] bg-[#FFFFFF] px-4 sm:px-6 dark:border-[#2A3446] dark:bg-[#1B2230]">
           <div className="flex items-center gap-3 min-w-0" ref={megaMenuRef}>
             <button
               type="button"

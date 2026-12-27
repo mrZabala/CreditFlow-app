@@ -54,9 +54,9 @@ export function LoginPage() {
   };
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2 bg-[#F8FAFC] dark:bg-[#0B1120]">
-      {/* Left Brand Panel — Solid Corporate Navy (#092B59) with discreet abstract financial visual */}
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-b from-[#092B59] to-[#072247] p-12 xl:p-16 text-white lg:flex">
+    <div className="grid min-h-screen lg:grid-cols-2 bg-[#F3F4F6] dark:bg-[#141923]">
+      {/* Left Brand Panel — Solid Corporate Navy (#162945) */}
+      <div className="relative hidden flex-col justify-between overflow-hidden bg-[#162945] p-12 xl:p-16 text-slate-100 lg:flex">
         {/* Subtle geometric grid & abstract financial trajectory */}
         <svg
           aria-hidden="true"

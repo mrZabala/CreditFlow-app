@@ -11,7 +11,7 @@ export function Card({ children, className, padding = true }: CardProps) {
   return (
     <div
       className={clsx(
-        'rounded-xl border border-slate-200/60 bg-white cf-card-shadow transition-shadow duration-200 dark:border-slate-800/80 dark:bg-slate-900/95',
+        'rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] cf-card-shadow dark:border-[#2A3446] dark:bg-[#1C2331]',
         padding && 'p-6',
         className,
       )}
