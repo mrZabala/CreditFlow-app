@@ -28,6 +28,9 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { apiClient } from '@/lib/axios';
+import { AppRoles } from '@/config/permissions';
+import { useAuth } from '@/features/auth/AuthContext';
 import { bpoApi } from '@/features/bpo/api';
 import { useClient360, useClientInteractions, useContactTemplates, useDispositions } from '@/features/bpo/hooks';
 import { enterpriseApi } from '@/features/enterprise/api';
@@ -93,6 +96,7 @@ export function ClientDetailPage() {
   const navigate = useNavigate();
   const clientId = Number(id);
   const qc = useQueryClient();
+  const { user: currentUser } = useAuth();
 
   const { data: client, isLoading } = useClient360(clientId);
   const { data: dispositionTree = [] } = useDispositions();
@@ -102,6 +106,43 @@ export function ClientDetailPage() {
     queryFn: () => enterpriseApi.checkCompliance(clientId),
     enabled: clientId > 0,
   });
+  const { data: unified } = useQuery({
+    queryKey: ['clients', 'unified', clientId],
+    queryFn: async () =>
+      (
+        await apiClient.get<{
+          documentNumber: string;
+          totalAccounts: number;
+          totalDebt: number;
+          totalPaid: number;
+          totalRemainingBalance: number;
+          accounts: Array<{
+            id: number;
+            clientId?: number | null;
+            externalAccountNumber: string;
+            portfolioName: string;
+            sourceEntity: string;
+            currency: string;
+            productName?: string | null;
+            totalDebt: number;
+            paidAmount: number;
+            remainingBalance: number;
+            daysPastDue: number;
+            status: PortfolioAccountStatus;
+            assignedCollectorName?: string | null;
+          }>;
+          contactedTodayByOthers: Array<{
+            agentName: string;
+            channel: CollectionChannel;
+            actionDate: string;
+            accountNumber: string;
+          }>;
+        }>(`/clients/${clientId}/unified`)
+      ).data,
+    enabled: clientId > 0,
+  });
+  const [overrideContactLimit, setOverrideContactLimit] = useState(false);
+  const [sendingQuickContact, setSendingQuickContact] = useState(false);
 
   const [ahtSeconds, setAhtSeconds] = useState(0);
   useEffect(() => {
@@ -365,37 +406,98 @@ export function ClientDetailPage() {
     onError: (err: Error) => toast.error(err.message || 'No se pudo generar enlace de autopago.'),
   });
 
-  const handleSendTemplate = () => {
-    const tpl = contactTemplates.find((t) => t.id === Number(selectedTemplateId));
-    if (!tpl || !client || !activeAccount) return;
-    const msg = tpl.body
-      .replace(/\{\{cliente\}\}/gi, client.fullName)
-      .replace(/\{\{banco\}\}/gi, activeAccount.sourceEntity)
-      .replace(/\{\{cuenta\}\}/gi, activeAccount.externalAccountNumber)
-      .replace(/\{\{saldo\}\}/gi, String(activeAccount.remainingBalance))
-      .replace(/\{\{tarjeta\}\}/gi, client.preapprovedCardName ?? 'Tarjeta Preaprobada')
-      .replace(/\{\{limite\}\}/gi, String(client.preapprovedLimit ?? 0));
-
-    if (tpl.channel === ContactTemplateChannel.WhatsApp) {
-      const digits = (actionPhoneUsed || client.phone).replace(/\D/g, '');
-      const intl = digits.length === 10 ? `1${digits}` : digits;
-      window.open(`https://wa.me/${intl}?text=${encodeURIComponent(msg)}`, '_blank', 'noreferrer');
-      setActionChannel(CollectionChannel.WhatsApp);
-    } else if (tpl.channel === ContactTemplateChannel.Email) {
-      window.open(`mailto:${client.email}?subject=${encodeURIComponent(tpl.subject ?? 'Información de su cuenta')}&body=${encodeURIComponent(msg)}`, '_blank');
-      setActionChannel(CollectionChannel.Email);
+  const handleSendTemplate = async (forcedChannel?: ContactTemplateChannel) => {
+    if (!client || !activeAccount) return;
+    if (isContactBlocked && !overrideContactLimit) {
+      toast.error('Este cliente alcanzó el límite de contactos permitidos hoy o está fuera de horario.');
+      return;
     }
-    setActionNotes((prev) => (prev ? `${prev}\n[Plantilla ${tpl.name} enviada]` : `Plantilla "${tpl.name}" enviada al cliente.`));
-    toast.success(`Plantilla "${tpl.name}" preparada y abierta.`);
+    const tpl =
+      contactTemplates.find((t) => t.id === Number(selectedTemplateId)) ??
+      (forcedChannel !== undefined
+        ? contactTemplates.find((t) => t.channel === forcedChannel)
+        : undefined);
+
+    setSendingQuickContact(true);
+    try {
+      let paymentLink = '';
+      const rawBody =
+        tpl?.body ??
+        'Hola {{cliente}}, le contactamos sobre su cuenta {{cuenta}} con {{banco}}. Saldo pendiente: RD${{saldo}} ({{dias_atraso}} días de atraso). Enlace de pago: {{enlace_pago}}';
+      if (/\{\{?enlace(_de)?_pago\}?\}/i.test(rawBody)) {
+        try {
+          const linkRes = await enterpriseApi.generatePortalLink(activeAccount.id);
+          paymentLink = `${window.location.origin}${linkRes.relativeUrl}`;
+        } catch {
+          paymentLink = `${window.location.origin}/login`;
+        }
+      }
+
+      const msg = rawBody
+        .replace(/\{\{?cliente\}?\}/gi, client.fullName)
+        .replace(/\{\{?nombre\}?\}/gi, client.fullName)
+        .replace(/\{\{?banco\}?\}/gi, activeAccount.sourceEntity)
+        .replace(/\{\{?cuenta\}?\}/gi, activeAccount.externalAccountNumber)
+        .replace(/\{\{?saldo\}?\}/gi, formatCurrency(activeAccount.remainingBalance, activeAccount.currency))
+        .replace(/\{\{?monto\}?\}/gi, formatCurrency(activeAccount.remainingBalance, activeAccount.currency))
+        .replace(/\{\{?dias_atraso\}?\}/gi, String(activeAccount.daysPastDue))
+        .replace(/\{\{?enlace(_de)?_pago\}?\}/gi, paymentLink)
+        .replace(/\{\{?tarjeta\}?\}/gi, client.preapprovedCardName ?? 'Tarjeta Preaprobada')
+        .replace(/\{\{?limite\}?\}/gi, String(client.preapprovedLimit ?? 0));
+
+      const effectiveChannel = forcedChannel ?? tpl?.channel ?? ContactTemplateChannel.WhatsApp;
+      const loggedChannel =
+        effectiveChannel === ContactTemplateChannel.Email
+          ? CollectionChannel.Email
+          : CollectionChannel.WhatsApp;
+
+      if (effectiveChannel === ContactTemplateChannel.WhatsApp) {
+        const digits = (actionPhoneUsed || client.phone).replace(/\D/g, '');
+        const intl = digits.length === 10 ? `1${digits}` : digits;
+        window.open(`https://wa.me/${intl}?text=${encodeURIComponent(msg)}`, '_blank', 'noreferrer');
+      } else {
+        const subj = (tpl?.subject ?? `Información de su cuenta ${activeAccount.externalAccountNumber}`)
+          .replace(/\{\{?cuenta\}?\}/gi, activeAccount.externalAccountNumber)
+          .replace(/\{\{?banco\}?\}/gi, activeAccount.sourceEntity);
+        window.open(`mailto:${client.email ?? ''}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(msg)}`, '_blank');
+      }
+
+      setActionChannel(loggedChannel);
+      await bpoApi.logAccountAction(activeAccount.id, {
+        channel: loggedChannel,
+        outcome: CollectionOutcome.NoContact,
+        newStatus: activeAccount.status === PortfolioAccountStatus.Pending ? PortfolioAccountStatus.Contacted : activeAccount.status,
+        phoneUsed: actionPhoneUsed || client.phone || undefined,
+        notes: `Contacto rápido enviado por ${loggedChannel === CollectionChannel.WhatsApp ? 'WhatsApp' : 'Correo'}${tpl ? ` (${tpl.name})` : ''}.`,
+      });
+      invalidateAll();
+      qc.invalidateQueries({ queryKey: ['enterprise', 'compliance', clientId] });
+      qc.invalidateQueries({ queryKey: ['clients', 'unified', clientId] });
+      toast.success(
+        `${loggedChannel === CollectionChannel.WhatsApp ? 'WhatsApp' : 'Correo'} abierto y gestión guardada automáticamente.`,
+      );
+    } catch {
+      toast.error('No se pudo registrar el envío automático.');
+    } finally {
+      setSendingQuickContact(false);
+    }
   };
 
   if (isLoading) {
-    return <div className="p-10 text-center text-sm text-slate-400">Cargando estación 360° del deudor...</div>;
+    return <div className="p-10 text-center text-sm text-slate-400">Cargando ficha del cliente...</div>;
   }
 
   if (!client) {
     return <div className="p-10 text-center text-sm text-rose-400">Cliente no encontrado o fuera de tu asignación.</div>;
   }
+
+  const isSupervisorOrAdmin =
+    currentUser?.role === AppRoles.Supervisor ||
+    currentUser?.role === AppRoles.TenantAdmin ||
+    currentUser?.role === AppRoles.Admin;
+  const isContactBlocked = Boolean(
+    compliance && (Boolean(compliance.warningMessage) || compliance.contactsToday >= compliance.maxDailyContacts),
+  );
 
   const isPaid = activeAccount?.status === PortfolioAccountStatus.Paid;
   const isReturned = activeAccount?.status === PortfolioAccountStatus.Returned;
@@ -417,30 +519,50 @@ export function ClientDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center gap-3">
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-            <Clock className="h-3.5 w-3.5 text-[#2583EB]" /> AHT: {formatTimer(ahtSeconds)}
+            <Clock className="h-3.5 w-3.5 text-[#2583EB]" /> Tiempo: {formatTimer(ahtSeconds)}
           </span>
           {compliance && (
             <span
               className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium ${
-                compliance.warningMessage
+                isContactBlocked
                   ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300'
                   : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300'
               }`}
             >
-              <ShieldAlert className={`h-3.5 w-3.5 ${compliance.warningMessage ? 'text-rose-500' : 'text-emerald-500'}`} />
+              <ShieldAlert className={`h-3.5 w-3.5 ${isContactBlocked ? 'text-rose-500' : 'text-emerald-500'}`} />
               {compliance.warningMessage ??
-                `Compliance OK · Contactos hoy: ${compliance.contactsToday}/${compliance.maxDailyContacts} (${String(compliance.legalStartHour).padStart(2, '0')}:00-${String(compliance.legalEndHour).padStart(2, '0')}:00)`}
+                `Control de contacto al día · Hoy: ${compliance.contactsToday}/${compliance.maxDailyContacts} (${String(compliance.legalStartHour).padStart(2, '0')}:00-${String(compliance.legalEndHour).padStart(2, '0')}:00)`}
             </span>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {activeAccount && !isLocked && (
+            <>
+              <button
+                type="button"
+                disabled={sendingQuickContact || (isContactBlocked && !overrideContactLimit)}
+                onClick={() => void handleSendTemplate(ContactTemplateChannel.WhatsApp)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#059669] px-3 py-1.5 font-semibold text-white hover:bg-[#047857] disabled:opacity-50 cursor-pointer"
+              >
+                <MessageCircle className="h-3.5 w-3.5" /> WhatsApp 1 clic
+              </button>
+              <button
+                type="button"
+                disabled={sendingQuickContact || (isContactBlocked && !overrideContactLimit)}
+                onClick={() => void handleSendTemplate(ContactTemplateChannel.Email)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+              >
+                <Send className="h-3.5 w-3.5 text-[#2583EB]" /> Correo 1 clic
+              </button>
+            </>
+          )}
           <button
             type="button"
             onClick={() => setShowTools((v) => !v)}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
           >
             <Calculator className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
-            {showTools ? 'Ocultar Guion & Calculadora' : 'Guion / Calculadora'}
+            {showTools ? 'Ocultar Guion y Calculadora' : 'Guion / Calculadora'}
           </button>
           {activeAccount && !isLocked && (
             <button
@@ -449,7 +571,7 @@ export function ClientDetailPage() {
               onClick={() => portalLinkMutation.mutate()}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
             >
-              <ExternalLink className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" /> Enlace Autopago
+              <ExternalLink className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" /> Enlace de Pago
             </button>
           )}
           <button
@@ -460,7 +582,7 @@ export function ClientDetailPage() {
                 toast.info(`Siguiente caso: ${next.debtorName} (${next.reason})`);
                 navigate(`/clients/${next.clientId}`);
               } else {
-                toast.info('No hay más casos pendientes en tu cola.');
+                toast.info('No hay más casos pendientes en tu lista.');
               }
             }}
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#2583EB] px-3 py-1.5 font-semibold text-white hover:bg-[#1d6fd1] cursor-pointer"
@@ -469,6 +591,106 @@ export function ClientDetailPage() {
           </button>
         </div>
       </div>
+
+      {isContactBlocked && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
+          <div className="flex items-center gap-2 font-semibold">
+            <AlertOctagon className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+            <span>
+              Regla de protección al cliente activa:{' '}
+              {compliance?.warningMessage ||
+                `ya se realizaron ${compliance?.contactsToday} de ${compliance?.maxDailyContacts} contactos permitidos hoy.`}
+            </span>
+          </div>
+          {isSupervisorOrAdmin && (
+            <label className="inline-flex items-center gap-2 font-medium cursor-pointer">
+              <input
+                type="checkbox"
+                checked={overrideContactLimit}
+                onChange={(e) => setOverrideContactLimit(e.target.checked)}
+                className="h-4 w-4 rounded border-rose-400 text-rose-600"
+              />
+              Autorizar contacto excepcional (Supervisor)
+            </label>
+          )}
+        </div>
+      )}
+
+      {unified && unified.contactedTodayByOthers.length > 0 && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+          <div className="flex items-center gap-2 font-semibold">
+            <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <span>
+              Aviso: otro agente ({unified.contactedTodayByOthers[0]?.agentName}) ya contactó a este
+              cliente hoy ({formatDateTime(unified.contactedTodayByOthers[0]?.actionDate)}) en la
+              cuenta {unified.contactedTodayByOthers[0]?.accountNumber}. Revisa el historial antes de
+              volver a llamar.
+            </span>
+          </div>
+        </div>
+      )}
+
+      {unified && unified.totalAccounts > 1 && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                Vista Unificada por Cédula ({unified.documentNumber})
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Este cliente tiene {unified.totalAccounts} cuentas activas en distintas carteras.
+                Saldo total consolidado:{' '}
+                <strong className="text-slate-900 dark:text-white">
+                  {formatCurrency(unified.totalRemainingBalance)}
+                </strong>
+              </p>
+            </div>
+          </div>
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {unified.accounts.map((acc) => {
+              const isCurrent = acc.id === activeAccount?.id;
+              return (
+                <button
+                  key={acc.id}
+                  type="button"
+                  onClick={() => {
+                    if (acc.clientId && acc.clientId !== clientId) {
+                      navigate(`/clients/${acc.clientId}`);
+                    } else {
+                      setSelectedAccountId(acc.id);
+                    }
+                  }}
+                  className={`rounded-xl border p-3 text-left text-xs transition cursor-pointer ${
+                    isCurrent
+                      ? 'border-[#1D4ED8] bg-[#EFF6FF] dark:border-[#3B82F6] dark:bg-[#223049]'
+                      : 'border-slate-200 bg-slate-50 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-950'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-900 dark:text-white truncate">
+                      {acc.sourceEntity}
+                    </span>
+                    <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                      {acc.daysPastDue} días
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-500 truncate">
+                    {acc.productName ?? 'Cuenta'} · {acc.externalAccountNumber}
+                  </p>
+                  <div className="mt-2 flex items-center justify-between">
+                    <span className="font-bold text-slate-900 dark:text-white">
+                      {formatCurrency(acc.remainingBalance, acc.currency)}
+                    </span>
+                    <span className="text-[11px] text-slate-500">
+                      {acc.assignedCollectorName ?? 'Sin asignar'}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {showTools && activeAccount && (
         <div className="grid grid-cols-1 gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 lg:grid-cols-3">
@@ -512,11 +734,11 @@ export function ClientDetailPage() {
             </select>
             <button
               type="button"
-              disabled={!selectedTemplateId}
-              onClick={handleSendTemplate}
+              disabled={!selectedTemplateId || sendingQuickContact || (isContactBlocked && !overrideContactLimit)}
+              onClick={() => void handleSendTemplate()}
               className="w-full rounded-xl bg-[#2583EB] py-2 text-xs font-semibold text-white hover:bg-[#1d6fd1] disabled:opacity-50 cursor-pointer"
             >
-              Abrir WhatsApp / Correo
+              {sendingQuickContact ? 'Enviando...' : 'Enviar y guardar gestión'}
             </button>
           </div>
         </div>
@@ -1113,7 +1335,7 @@ export function ClientDetailPage() {
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    disabled={!actionNotes.trim() || logActionMutation.isPending}
+                    disabled={!actionNotes.trim() || logActionMutation.isPending || (isContactBlocked && !overrideContactLimit)}
                     onClick={() => {
                       setGoNextAfterSave(false);
                       logActionMutation.mutate();
@@ -1124,7 +1346,7 @@ export function ClientDetailPage() {
                   </button>
                   <button
                     type="button"
-                    disabled={!actionNotes.trim() || logActionMutation.isPending}
+                    disabled={!actionNotes.trim() || logActionMutation.isPending || (isContactBlocked && !overrideContactLimit)}
                     onClick={() => {
                       setGoNextAfterSave(true);
                       logActionMutation.mutate();

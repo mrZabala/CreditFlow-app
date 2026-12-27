@@ -13,37 +13,51 @@ import { useMyDayQueue } from '@/features/bpo/hooks';
 import { CARD_LEAD_STAGE_LABELS, PORTFOLIO_ACCOUNT_STATUS_LABELS } from '@/types/enums';
 import { formatCurrency, formatDate } from '@/utils/formatters';
 
-type TabKey = 'callbacks' | 'promises' | 'critical' | 'leads';
+type TabKey = 'callbacks' | 'promisesToday' | 'brokenPromises' | 'critical' | 'leads';
 
 export function MyDayPage() {
   const { data, isLoading, refetch, isFetching } = useMyDayQueue(true);
-  const [tab, setTab] = useState<TabKey>('callbacks');
+  const [tab, setTab] = useState<TabKey>('promisesToday');
+
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+
+  const allPromises = data?.promisesDueOrOverdue ?? [];
+  const brokenPromises = allPromises.filter(
+    (p) => p.nextPromiseDate && new Date(p.nextPromiseDate).getTime() < startOfToday.getTime(),
+  );
+  const promisesToday = allPromises.filter(
+    (p) => !p.nextPromiseDate || new Date(p.nextPromiseDate).getTime() >= startOfToday.getTime(),
+  );
 
   const tabs: Array<{ key: TabKey; label: string; count: number; icon: typeof PhoneCall }> = [
-    { key: 'callbacks', label: 'Callbacks Hoy', count: data?.callbacksToday.length ?? 0, icon: PhoneCall },
-    { key: 'promises', label: 'Promesas por Vencer', count: data?.promisesDueOrOverdue.length ?? 0, icon: CalendarClock },
-    { key: 'critical', label: 'Mora Crítica (60+ d)', count: data?.criticalDelinquencyAccounts.length ?? 0, icon: AlertTriangle },
+    { key: 'promisesToday', label: 'Promesas de Hoy', count: promisesToday.length, icon: CalendarClock },
+    { key: 'brokenPromises', label: 'Promesas Incumplidas', count: brokenPromises.length, icon: AlertTriangle },
+    { key: 'callbacks', label: 'Llamadas Agendadas', count: data?.callbacksToday.length ?? 0, icon: PhoneCall },
+    { key: 'critical', label: 'Atraso Alto (+60 días)', count: data?.criticalDelinquencyAccounts.length ?? 0, icon: AlertTriangle },
     { key: 'leads', label: 'Prospectos de Tarjetas', count: data?.priorityCardLeads.length ?? 0, icon: CreditCard },
   ];
 
   const activeAccounts =
     tab === 'callbacks'
       ? data?.callbacksToday ?? []
-      : tab === 'promises'
-        ? data?.promisesDueOrOverdue ?? []
-        : tab === 'critical'
-          ? data?.criticalDelinquencyAccounts ?? []
-          : [];
+      : tab === 'promisesToday'
+        ? promisesToday
+        : tab === 'brokenPromises'
+          ? brokenPromises
+          : tab === 'critical'
+            ? data?.criticalDelinquencyAccounts ?? []
+            : [];
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-            Mi Día / Cola de Trabajo
+            Mi Día
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Agenda priorizada de callbacks, promesas por vencer, mora crítica y leads de tarjetas.
+            Agenda diaria con promesas que vencen hoy, promesas incumplidas, llamadas agendadas y casos urgentes.
           </p>
         </div>
         <button
@@ -92,7 +106,7 @@ export function MyDayPage() {
             {data?.actionsToday ?? 0}
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Callbacks pendientes: {data?.callbacksToday.length ?? 0}
+            Llamadas agendadas hoy: {data?.callbacksToday.length ?? 0}
           </p>
         </div>
 
@@ -247,7 +261,7 @@ export function MyDayPage() {
                       </p>
                       {acc.nextCallbackDate && (
                         <p className="text-[11px] text-sky-400">
-                          Callback: {formatDate(acc.nextCallbackDate)}
+                          Llamar el: {formatDate(acc.nextCallbackDate)}
                         </p>
                       )}
                       {acc.nextPromiseDate && (
@@ -262,7 +276,7 @@ export function MyDayPage() {
                           to={`/clients/${acc.clientId}`}
                           className="inline-flex rounded-lg bg-[#2583EB] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1d6fd1]"
                         >
-                          Abrir Ficha 360°
+                          Atender caso
                         </Link>
                       ) : (
                         <Link
